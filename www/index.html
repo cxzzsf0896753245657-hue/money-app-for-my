@@ -186,6 +186,7 @@ input[type=checkbox]{width:20px;height:20px;margin:0;flex:none;accent-color:var(
 .pkb{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;height:44px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);font:inherit;font-size:16px;margin:4px 0;text-align:left;color:var(--tx)}
 .pkb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pkb.r{justify-content:flex-end}.pkb svg{color:var(--sub)}
 .tcb{width:24px;height:24px;border-radius:7px;border:2px solid var(--sub);display:grid;place-items:center;color:#fff;flex:none}.tcb.on{background:var(--pri);border-color:var(--pri)}.tcb.mid{background:var(--soft);border-color:var(--pri);color:var(--pri)}
+.seg2{display:inline-flex;background:var(--line);border-radius:999px;padding:2px}.seg2 button{border:0;background:none;padding:4px 12px;border-radius:999px;font:inherit;font-size:13px;color:var(--sub);min-height:30px}.seg2 button.on{background:var(--card);color:var(--tx);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
 .cap2{padding:0 20px 6px;color:var(--sub);font-size:12px;display:flex;justify-content:space-between;align-items:center}
 .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 16px 12px}
 .kp1{background:var(--card);border-radius:16px;padding:10px;box-shadow:var(--sh);min-width:0}
@@ -290,7 +291,7 @@ const rid=()=>Date.now()+Math.floor(Math.random()*1e6);
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 let D=null,S={tab:"book",led:"總資產",ym:today().slice(0,7),ct:"exp",sub:"cat",edit:null,f:{},fl:{},rot:0};
 try{D=JSON.parse(localStorage.getItem("mp2"))}catch(e){}
-const APP_VER="2026.11.30";
+const APP_VER="2026.11.30b";
 // 線上更新（僅 App 版）：從 GitHub 讀最新的頁面，有變動就存起來，重新開啟後套用
 const OTA_URL="https://raw.githubusercontent.com/cxzzsf0896753245657-hue/money-app-for-my/main/www/index.html";
 const isApp=()=>!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
@@ -985,17 +986,18 @@ function allocCard(){const m=S.ap||"t",act=D.accs.filter(a=>a.st=="on"),G={};let
  if(!tot)return"";window.PI={items,tot};
  return`<section class="card p" style="text-align:center;padding-bottom:12px"><div class="tr" style="margin-bottom:6px"><b>資產配置</b><div class="sg cp" style="margin:0">${[["t","類型"],["g","大項目"]].map(([k,l])=>`<button class="${m==k?"on":""}" onclick="S.fx='nu@al';S.ap='${k}';render()">${l}</button>`).join("")}</div></div><div class="fxr" data-r="al"><div id="pie" style="touch-action:none" onpointerdown="pd(event)" onpointermove="pm(event)" onpointerup="pu()"><svg viewBox="0 0 300 300" width="100%" style="max-width:300px"><g id="ag" class="arcin">${arcs(items,tot)}</g><text x="150" y="144" text-anchor="middle" font-size="12" fill="var(--sub)">目前資產</text><text x="150" y="168" text-anchor="middle" font-size="19" font-weight="700" fill="var(--tx)">${fmt(tot)}</text></svg></div>
  <div style="text-align:left;margin-top:4px">${items.map(it=>`<div class="tr" style="gap:10px;padding:8px 4px;border-top:1px solid var(--line)">${tl(it.i,it.c,32)}<div style="flex:1;min-width:0"><b>${esc(it.n)}</b><small class="s" style="display:block">${it.cn} 個帳戶</small></div><div style="text-align:right"><b>${fmt(it.v)}</b><small class="s" style="display:block">${(it.v/tot*100).toFixed(1)}%</small></div></div>`).join("")}</div>${debt?`<small class="s" style="display:block;margin-top:6px">另有負債 ${fmt(debt)}，未列入配置</small>`:""}</div></section>`}
+function astU(v){(D.ui=D.ui||{}).astU=v?1:0;save();S.fx="nu@tb";render()}
 function trendAst(B){
  const sel=S.as||"net",act=D.accs.filter(a=>a.st=="on"),selA=D.accs.filter(a=>a.st!="off"),single=sel.startsWith("acc:"),aid=single?+sel.slice(4):null,dates=[addD(B.list[0].a,-1),...B.list.map(b=>b.z)],bs=balAt(dates);
  const cf=(a,m)=>{const w=(m[a.id]||0)*rate(a.cur);return sel=="net"?w:sel=="asset"?Math.max(w,0):Math.max(-w,0)};
  const f=m=>single?(m[aid]||0):act.reduce((r,a)=>r+cf(a,m),0);
- const adj=single?unreal(D.accs.find(a=>a.id==aid)||{}):(sel=="debt"?0:act.reduce((q,a)=>q+unreal(a)*rate(a.cur),0)),v=bs.map((m,i)=>f(m)+(i==bs.length-1&&dates[i]>=today()?adj:0)),n=B.list.length,acc=single?D.accs.find(a=>a.id==aid)||{}:null,cu=single?acc.cur:"TWD",sv=v.slice(1),first=v[0],last=v[n];
+ const adj=single?unreal(D.accs.find(a=>a.id==aid)||{}):(sel=="debt"?0:act.reduce((q,a)=>q+unreal(a)*rate(a.cur),0)),hasU=Math.abs(adj)>=0.5&&dates[dates.length-1]>=today(),inU=hasU&&!!(D.ui||{}).astU,v=bs.map((m,i)=>f(m)+(inU&&i==bs.length-1?adj:0)),n=B.list.length,acc=single?D.accs.find(a=>a.id==aid)||{}:null,cu=single?acc.cur:"TWD",sv=v.slice(1),first=v[0],last=v[n];
  const opts=[["net","淨資產"],["asset","資產"],["debt","負債"],...selA.map(a=>["acc:"+a.id,a.n])],lab=(opts.find(o=>o[0]==sel)||opts[0])[1];
  const hi=sv.reduce((a,x,i)=>x>sv[a]?i:a,0),lo=sv.reduce((a,x,i)=>x<sv[a]?i:a,0);
  const st=B.list.map(()=>({i:0,o:0,n:0}));
  if(single)D.tx.forEach(t=>{if(t.acc!=aid&&t.to!=aid)return;const k=B.ix[B.mode=="day"?t.date:t.date.slice(0,7)];if(k==null)return;const x=dl(t,aid);x>0?st[k].i+=x:st[k].o-=x;st[k].n++});
  let h=`<section class="card p"><label class="ov" style="display:inline-flex;align-items:center;gap:4px;font-size:20px;font-weight:700;min-height:44px">${esc(lab)}${ic("chevron-down",20)}<select id="asel" aria-label="資產項目" onchange="S.as=this.value;render()">${opt(opts.slice(0,3),sel)}${accOpt(selA,sel,"acc:")}</select></label>${astChart(B,sv,v)}</section>`;
- h=`<div class="cap2"><span>單位：${cu&&cu!="TWD"?(SYM[cu]||cu):"NT$"}</span>${adj&&dates[dates.length-1]>=today()?`<span>期末已含未實現損益 ${sg(adj)}</span>`:""}</div><div class="kpis">${kpi("期末餘額",n0(last),last<0?"exp":"",B.list[n-1].label,"",spark(sv,"#6b8fd6"))}${kpi("期間變動",sg(last-first),last>=first?"inc":"exp","期初 "+n0(first),bdg(pc(last,first),true),"")}${kpi("最高點",n0(sv[hi]),"",B.list[hi].label+"・最低 "+n0(sv[lo]),"","")}</div>`+h;
+ h=`<div class="cap2"><span>單位：${cu&&cu!="TWD"?(SYM[cu]||cu):"NT$"}</span>${hasU?`<span class="seg2" role="group" aria-label="未實現損益"><button class="${inU?"":"on"}" onclick="astU(0)">帳面</button><button class="${inU?"on":""}" onclick="astU(1)">含未實現</button></span>`:""}</div>${hasU?`<small class="s" style="display:block;margin:-4px 20px 8px">${inU?`最新一期加上目前的未實現損益 ${sg(adj)}；過去月份沒有當時的市值紀錄，仍為帳面金額。`:`以買進成本計算，不含股票、基金漲跌的未實現損益（目前 ${sg(adj)}）。`}</small>`:""}<div class="kpis">${kpi("期末餘額",n0(last),last<0?"exp":"",B.list[n-1].label,"",spark(sv,"#6b8fd6"))}${kpi("期間變動",sg(last-first),last>=first?"inc":"exp","期初 "+n0(first),bdg(pc(last,first),true),"")}${kpi("最高點",n0(sv[hi]),"",B.list[hi].label+"・最低 "+n0(sv[lo]),"","")}</div>`+h;
  if(!single)h+=allocCard();
  const rows=B.list.map((b,k)=>{const x=v[k+1],ch=x-v[k];let det="";
   if(single){const s=st[k];det=`<div class="dg"><div><small>本期收入</small><b class="inc">${n0(s.i)}</b></div><div><small>本期支出</small><b class="exp">${n0(s.o)}</b></div><div><small>筆數</small><b>${s.n}</b></div></div>`}
