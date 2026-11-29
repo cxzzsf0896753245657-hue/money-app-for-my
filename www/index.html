@@ -290,7 +290,7 @@ const rid=()=>Date.now()+Math.floor(Math.random()*1e6);
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 let D=null,S={tab:"book",led:"總資產",ym:today().slice(0,7),ct:"exp",sub:"cat",edit:null,f:{},fl:{},rot:0};
 try{D=JSON.parse(localStorage.getItem("mp2"))}catch(e){}
-const APP_VER="2026.11.29d";
+const APP_VER="2026.11.30";
 // 線上更新（僅 App 版）：從 GitHub 讀最新的頁面，有變動就存起來，重新開啟後套用
 const OTA_URL="https://raw.githubusercontent.com/cxzzsf0896753245657-hue/money-app-for-my/main/www/index.html";
 const isApp=()=>!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
@@ -389,7 +389,8 @@ function vWal(){
  const UR={v:unrealAll(act.filter(a=>a.st=="on")),n:act.some(a=>(a.hold||[]).length)};
  let h=bar("錢包",ib("plus","openAcc()","新增帳戶"))+`<section class="hero hl"><div class="lab">淨資產</div><div class="big" data-cu="wal:net">${fmt(as-li)}</div><div class="ie"><div><span class="lab">資產</span><b class="gi">${fmt(as)}</b></div><div><span class="lab">負債</span><b class="ge">${fmt(li)}</b></div></div>${UR.n?`<div class="ie" style="margin-top:10px"><div><span class="lab">其中未實現損益</span><b class="${UR.v>=0?"gi":"ge"}">${UR.v>=0?"+":"-"}${fmt(Math.abs(UR.v))}</b></div><div><span class="lab">帳面淨資產（不含損益）</span><b>${fmt(as-li-UR.v)}</b></div></div>`:""}</section>${ccAlert()}`;
  const tw=L=>L.filter(a=>a.st=="on").reduce((x,a)=>x+bm[a.id]*rate(a.cur),0);
- grpAccs(act).forEach(G=>{h+=`<div class="tr" style="padding:8px 20px 4px"><b style="font-size:17px">${G.g}</b><span style="color:var(--sub);font-size:14px">${fmt(tw(G.types.flatMap(T=>T.items)))}</span></div>`;
+ grpAccs(act).forEach(G=>{const HL=G.types.filter(T=>T.items.some(a=>a.st=="on"&&(a.hold||[]).length)),gx=HL.length>1?groupXirr(HL.flatMap(T=>T.items).filter(a=>a.st=="on"&&(a.hold||[]).length)):null;
+  h+=`<div class="tr" style="padding:8px 20px 4px"><b style="font-size:17px">${G.g}</b><span style="color:var(--sub);font-size:14px">${gx&&!gx.short?`合計年化 <b class="${gx.r>=0?"inc":"exp"}" style="font-size:14px">${pc1(gx.r)}</b>・`:""}${fmt(tw(G.types.flatMap(T=>T.items)))}</span></div>`;
   G.types.forEach(T=>{const sm=tw(T.items);
    const tu=unrealAll(T.items.filter(a=>a.st=="on"));h+=`<section class="card gc"><div class="gh"><div class="ght"><b>${T.t}</b><span class="gta">${sm<0?"負債":"資產"} <b>${fmt(Math.abs(sm))}</b></span></div>${T.items.some(a=>(a.hold||[]).length)?`<div class="ghs"><div><small>未實現損益</small><b class="${tu>=0?"inc":"exp"}">${tu>=0?"+":"-"}${fmt(Math.abs(tu))}</b></div>${(()=>{const gx=groupXirr(T.items.filter(a=>a.st=="on"&&(a.hold||[]).length));return gx&&!gx.short?`<div><small>我的年化</small><b class="${gx.r>=0?"inc":"exp"}">${pc1(gx.r)}</b></div>`:""})()}</div>`:""}</div>`+T.items.map(a=>{const b=bm[a.id],ut=uTxt(a),cc=ccTxt(a),na=a.st=="noasset",tdx=tdInfo(a),sb=[ut,cc,tdx?`年利率 ${tdx.T.r}%・${tdx.end.slice(5).replace("-","/")} 到期`:""].filter(Boolean).join("<br>");return`<button class="row${na?" na":""}" onclick="openAccD(${a.id})"${na?' aria-label="'+esc(a.n)+'（不計入資產）"':""}>${na?NOAS:""}${tl(AI[a.t],ACOL[a.t])}<div class="m"><div>${esc(a.n)}</div>${sb?`<small>${sb}</small>`:""}</div><div class="r"><b class="${b<0?"exp":""}">${fmtC(b,a.cur)}</b>${a.cur||"TWD"}</div></button>`}).join("")+`</section>`})});
  return h}
@@ -1247,13 +1248,14 @@ slGuard();
 function plSl(el){if(el._ig){el.value=el._v0;return}const k=el.dataset.sk,v=+el.value,p=D.plan;p[k]=v;if(AUTOK.includes(k)){(p.auto=p.auto||{})[k]=false;alOff(k)}const inp=document.querySelector('input[data-k="'+k+'"]');if(inp)inp.value=v;syncSl(k);save();autoPlan(el);plRefresh()}
 const SCN=[["保守",{rr:3,wr:3.5}],["一般",{rr:5,wr:4}],["樂觀",{rr:7,wr:4.5}]];
 function plPre(i){const p=D.plan;Object.assign(p,SCN[i][1]);(p.auto=p.auto||{}).rr=false;save();S.fx="nu@rs";render();scrollTo(0,scrollY)}
-function plQuick(p){const AN={mon:"定期定額合計",rr:"你的投資實際年化",exp:"近一年支出"},sl=(k,min,max)=>{const at=AUTOK.includes(k),au=at&&autoOn(p,k);let nt="";if(at){let v;try{v=autoVal(k,p)}catch(e){}nt=au?(isFinite(v)&&(v||k=="mon")?"自動："+AN[k]:"自動：資料不足（投資未滿一年或無持股），暫用目前值"):"手動設定中，按「手動」可改回自動"}
+function plQuick(p){const AN={mon:"定期定額合計",rr:"你的投資實際年化",exp:"近一年支出"},sl=(k,min,max)=>{const at=AUTOK.includes(k),au=at&&autoOn(p,k);let nt="";if(at){let v;try{v=autoVal(k,p)}catch(e){}nt=au?(isFinite(v)&&(v||k=="mon")?"自動："+(k=="rr"?rrSrc():AN[k]):"自動：資料不足（投資未滿一年或無持股），暫用目前值"):"手動設定中，按「手動」可改回自動"}
  return`<div class="slr"><div class="tr"><small style="display:flex;align-items:center;gap:6px">${{ret:"退休年齡",mon:"每月投入",rr:"年化報酬",exp:"退休後年支出"}[k]}${at?`<button class="atg ${au?"on":""}" data-al="${k}" onclick="planAuto('${k}')" aria-label="切換自動帶入">${au?"自動":"手動"}</button>`:""}</small><b data-sv="${k}" class="slv" role="button" tabindex="0" onclick="slEdit(this)" title="點一下直接輸入">${slTxt(k,p[k])}</b></div><input type="range" data-sk="${k}" min="${min}" max="${Math.max(max,p[k])}" step="${SLU[k][1]}" value="${p[k]}" oninput="plSl(this)" aria-label="${k}">${nt?`<small class="s" data-an="${k}" style="display:block;margin:-2px 0 8px">${nt}</small>`:""}</div>`};
  const cur=SCN.findIndex(([,o])=>o.rr==p.rr&&o.wr==p.wr);
  return`<section class="card p"><div class="tr"><b>快速調整</b><small class="s">拖曳即時重算</small></div><div class="scn">${SCN.map(([n],i)=>`<button class="${cur==i?"on":""}" onclick="plPre(${i})">${n}</button>`).join("")}</div>${sl("ret",Math.min(p.ret,Math.max(p.age+1,40)),80)}${sl("mon",0,Math.max(10,Math.ceil(p.mon*2.5)))}${sl("rr",0,Math.max(12,Math.ceil(p.rr||0)))}${sl("exp",0,Math.max(200,Math.ceil(p.exp*2)))}<small class="s">「保守／一般／樂觀」會一併調整報酬與提領率（3%＋3.5%、5%＋4%、7%＋4.5%）。</small></section>`}
 function plTog(b,t){S.pin=S.pin||{};const o=!b.classList.contains("o");S.pin[t]=o;b.classList.toggle("o",o);b.nextElementSibling.classList.toggle("o",o)}
 const AUTOK=["exp","asset","mon","pen","mcStart","mcWd","inf","mcInf","rr"];
 const autoOn=(p,k)=>(p.auto||{})[k]!==false;
+function rrSrc(){const L=D.accs.filter(a=>a.st=="on"&&(a.hold||[]).length),T=[];grpAccs(L).forEach(G=>G.types.forEach(t=>T.push(t.t)));return(T.length>1?T.join("＋")+"合計的":"你的投資")+"實際年化（資金加權）"}
 function alOff(k){document.querySelectorAll('[data-al="'+k+'"]').forEach(b=>{b.textContent="手動";b.classList.remove("on")});const n=document.querySelector('[data-an="'+k+'"]');if(n)n.textContent="手動設定中，按「手動」可改回自動"}
 function autoVal(k,p){let v;if(k=="inf"||k=="mcInf")return D.cpi?D.cpi.v:undefined;
  if(k=="exp")v=myAnnualExp();else if(k=="asset")v=myAssets();else if(k=="mon")v=myDca();else if(k=="pen")v=Math.round(calcLao(p).total);else if(k=="rr"){const x=groupXirr(D.accs.filter(a=>a.st=="on"&&(a.hold||[]).length));v=x&&!x.short?Math.round(Math.max(0,x.r*100)*10)/10:undefined}
