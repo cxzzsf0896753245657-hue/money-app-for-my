@@ -291,7 +291,7 @@ const rid=()=>Date.now()+Math.floor(Math.random()*1e6);
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 let D=null,S={tab:"book",led:"總資產",ym:today().slice(0,7),ct:"exp",sub:"cat",edit:null,f:{},fl:{},rot:0};
 try{D=JSON.parse(localStorage.getItem("mp2"))}catch(e){}
-const APP_VER="2026.11.30c";
+const APP_VER="2026.11.30e";
 // 線上更新（僅 App 版）：從 GitHub 讀最新的頁面，有變動就存起來，重新開啟後套用
 const OTA_URL="https://raw.githubusercontent.com/cxzzsf0896753245657-hue/money-app-for-my/main/www/index.html";
 const isApp=()=>!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
@@ -327,7 +327,7 @@ function seed0(){
  accs:[{id:1,n:"現金",t:"現金",init:6000},{id:2,n:"國泰信用卡",t:"信用卡",init:0},{id:3,n:"富邦信用卡",t:"信用卡",init:0},{id:4,n:"郵局",t:"金融卡",init:120000}],tx:[]};
  [[1,"inc","未分組/薪水",50871,4,"自己","日用總資產","10 月薪資"],[3,"exp","生活/生活用品",9715,2,"自己","日用總資產","日用品採買"],[5,"exp","交通/機車",3500,1,"自己","日用總資產","維修"],[8,"exp","娛樂/遊戲",15206,3,"自己","日用總資產","訂閱與遊戲"],[12,"exp","飲食/外食",2400,1,"家人","日用總資產","聚餐"],[20,"exp","父母/禮物",4800,2,"家人","代購","代購禮物"],[26,"exp","寵物/飼料",909,1,"自己","日用總資產","飼料"],[28,"exp","生活/水電",338,4,"自己","日用總資產","電費"],[29,"exp","飲食/買菜",325,1,"自己","日用總資產","買菜"]].forEach((r,i)=>D.tx.push({id:i+1,date:d(r[0]),type:r[1],cat:r[2],amt:r[3],acc:r[4],mem:r[5],led:r[6],note:r[7]}))}
 function fix(){D.cats=D.cats||JSON.parse(JSON.stringify(C0));C=D.cats;["exp","inc"].forEach(t=>{C[t]=(Array.isArray(C[t])?C[t]:[]).filter(p=>p&&p.n);C[t].forEach(p=>{p.s=(Array.isArray(p.s)?p.s:[]).filter(x=>Array.isArray(x)&&x[0]!=null);if(!p.s.length)p.s=[[p.n,p.i||"package"]]});if(!C[t].length)C[t]=JSON.parse(JSON.stringify(C0[t]))});D.leds=(D.leds||[]).filter(l=>l&&l.n);D.accs=(D.accs||[]).filter(a=>a&&a.id!=null);D.tx=(D.tx||[]).filter(Boolean);D.tx.forEach(t=>{if(t.adj)t.cat=""});D.rec=(D.rec||[]).filter(Boolean);D.buds=(D.buds||[]).filter(Boolean);D.goals=(D.goals||[]).filter(Boolean);["exp","inc"].forEach(t=>C[t].forEach(p=>{p.i=EMO[p.i]||p.i;p.s.forEach(s=>s[1]=EMO[s[1]]||s[1])}));D.leds.forEach(l=>l.i=EMO[l.i]||l.i);D.goals=D.goals||[];D.plan=Object.assign({age:30,ret:65,sal:50000,svc:5,self:0,sg:2,lr:3,lb:0,exp:60,wr:4,inf:2,pen:30000,asset:100,mon:2,rr:5,mcStart:1500,mcWd:60,mcYears:30,mcRet:5,mcSd:12,mcInf:2},D.plan||{});D.rec=D.rec||[];delete D.rem;if(D.budget!=null&&!D.buds){D.buds=D.budget?[{id:rid(),kind:"global",period:"year",amt:D.budget,cats:[],accs:[],mems:[],led:"總資產",note:"從舊系統升級創建",notify:true}]:[];delete D.budget}D.buds=D.buds||[];delete D.tags;D.rates=Object.assign({USD:31.5,JPY:0.21,EUR:34.2,CNY:4.4,GBP:40,KRW:0.023,HKD:4,AUD:20.5,SGD:23.5,THB:0.9},D.rates||{});D.accs.forEach(a=>{a.cur=a.cur||"TWD";if(!a.st)a.st=a.off?"off":"on";delete a.off});D.tx.forEach(t=>t.cur=t.cur||"TWD");runRec();runTD()}
-function clr(){D={leds:[{n:"日用總資產",i:"notebook"}],mems:["自己"],budget:0,accs:[{id:1,n:"現金",t:"現金",init:0}],tx:[]};fix();save();closeM();render()}
+function clr(){D={leds:[{n:"日用總資產",i:"notebook"}],mems:["自己"],budget:0,accs:[{id:1,n:"現金",t:"現金",init:0}],tx:[]};UH={};UHK=null;udb("readwrite",s=>s.clear());fix();save();closeM();render()}
 const inL=t=>!t.adj&&(S.led=="總資產"||t.led==S.led);
 const cx=()=>D.tx.filter(t=>inL(t)&&(S.br?t.date>=S.br.a&&t.date<=S.br.z:t.date.startsWith(S.ym))).sort((a,b)=>b.date.localeCompare(a.date)||(b.time||"").localeCompare(a.time||"")||b.id-a.id);
 const cxf=()=>D.tx.filter(t=>inL(t)&&t.type!="trf"&&!t.adj&&t.date>=S.cr.a&&t.date<=S.cr.z&&(!S.fl.acc||t.acc==+S.fl.acc)&&(!S.fl.mem||t.mem==S.fl.mem));
@@ -630,8 +630,8 @@ async function refFx(){toast("更新中…");const r=await updFx(true);toast(r==
 function fxc(){const R={TWD:1,...D.rates};$("x4").textContent=(+$("x1").value*R[$("x2").value]/R[$("x3").value]).toLocaleString("en-US",{maximumFractionDigits:3})+" "+$("x3").value}
 async function addFx(){const k=gv("x5").toUpperCase();if(k&&!D.rates[k]){D.rates[k]=1;save();await updFx(true);openFx()}}
 function openBak(){pane("備份與還原",`<small class="s" style="margin-bottom:8px">這個頁面無法連接 Google Drive。請複製備份文字，存到雲端硬碟或筆記；需要時貼回來還原。${D.lastBak?"上次備份："+D.lastBak:""}</small>${localStorage.getItem("mp2_bak")?`<div class="tr" style="margin:4px 0 10px;gap:8px"><small class="s">已自動保留更新前（${esc(localStorage.getItem("mp2_bak_ver")||"舊版")}）的資料</small><button class="pill" style="margin:0;flex:none" onclick="restoreBak()">還原</button></div>`:""}<small class="s" style="margin-bottom:6px">目前版本 ${APP_VER}${window.__otaOn?"（線上更新）":""}</small><button class="btn" onclick="mkBak()">產生並複製備份</button><textarea id="bk" placeholder="貼上備份內容後按還原"></textarea><button class="btn o" onclick="rsBak()">還原</button>`)}
-function mkBak(){D.lastBak=today();save();const e=$("bk");e.value=JSON.stringify(D);e.select();try{document.execCommand("copy");toast("已複製")}catch(x){}}
-function rsBak(){try{const d=JSON.parse($("bk").value);if(!d.tx||!d.accs)throw 0;D=d;fix();save();closeM();render();toast("已還原")}catch(x){toast("備份內容無法讀取")}}
+function mkBak(){D.lastBak=today();save();const e=$("bk");e.value=bakJson();e.select();try{document.execCommand("copy");toast("已複製")}catch(x){}}
+function rsBak(){try{const d=JSON.parse($("bk").value);if(!d.tx||!d.accs)throw 0;const u=d.uh;delete d.uh;D=d;fix();save();uhPutAll(u);closeM();render();toast("已還原")}catch(x){toast("備份內容無法讀取")}}
 const ev=x=>{const e=String(x).replace(/[+\-*/.]+$/,"");if(!e||!/^[0-9+\-*/.]+$/.test(e))return NaN;try{const v=Function('"use strict";return ('+e+')')();return isFinite(v)?Math.round(v*1000)/1000:NaN}catch(z){return NaN}};
 const disp=x=>(x||"").replace(/\*/g,"×").replace(/\//g,"÷").replace(/-/g,"−");
 const dlabel=d=>d==today()?"今天":d.slice(5).replace("-","/");
@@ -802,7 +802,7 @@ async function saveFile(name,text,mime,bom){const data=(bom?"\uFEFF":"")+text,C=
  try{const u=URL.createObjectURL(new Blob([data],{type:mime})),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast("已下載 "+name)}catch(e){toast("無法下載，請改用複製")}}
 const stamp=()=>today().replace(/-/g,"");
 function dlCsv(){saveFile("記帳明細_"+stamp()+".csv",csvText(),"text/csv;charset=utf-8",true)}
-function dlJson(){saveFile("記帳備份_"+stamp()+".json",JSON.stringify(D),"application/json")}
+function dlJson(){saveFile("記帳備份_"+stamp()+".json",bakJson(),"application/json")}
 function dlAcc(){const q=v=>/[",\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':v,r=["帳戶,大項目,類型,幣別,狀態,帳面餘額,未實現損益,市值,結帳日,繳款日"],ST={on:"已使用",noasset:"使用中不計入資產",off:"未使用"};
  D.accs.forEach(a=>r.push([a.n,accG(a),a.t,a.cur||"TWD",ST[a.st||"on"],Math.round(bal(a)*1000)/1000,Math.round(unreal(a)*1000)/1000,Math.round(balV(a)*100)/100,a.sd||"",a.pd||""].map(q).join(",")));
  saveFile("帳戶餘額_"+stamp()+".csv",r.join("\n"),"text/csv;charset=utf-8",true)}
@@ -991,7 +991,7 @@ function trendAst(B){
  const sel=S.as||"net",act=D.accs.filter(a=>a.st=="on"),selA=D.accs.filter(a=>a.st!="off"),single=sel.startsWith("acc:"),aid=single?+sel.slice(4):null,dates=[addD(B.list[0].a,-1),...B.list.map(b=>b.z)],bs=balAt(dates);
  const cf=(a,m)=>{const w=(m[a.id]||0)*rate(a.cur);return sel=="net"?w:sel=="asset"?Math.max(w,0):Math.max(-w,0)};
  const f=m=>single?(m[aid]||0):act.reduce((r,a)=>r+cf(a,m),0);
- const adj=single?unreal(D.accs.find(a=>a.id==aid)||{}):(sel=="debt"?0:act.reduce((q,a)=>q+unreal(a)*rate(a.cur),0)),hasU=(Math.abs(adj)>=0.5&&dates[dates.length-1]>=today())||!!Object.keys(D.uh||{}).length,inU=hasU&&!!(D.ui||{}).astU,v=bs.map(m=>f(m)),
+ const adj=single?unreal(D.accs.find(a=>a.id==aid)||{}):(sel=="debt"?0:act.reduce((q,a)=>q+unreal(a)*rate(a.cur),0)),hasU=(Math.abs(adj)>=0.5&&dates[dates.length-1]>=today())||!!Object.keys(UH).length,inU=hasU&&!!(D.ui||{}).astU,v=bs.map(m=>f(m)),
  ua=(i,m)=>{if(sel=="debt")return 0;if(dates[i]>=today())return adj;const U=uhAt(dates[i]);if(!U)return null;return single?(U[aid]!=null?U[aid]:0):act.reduce((q,a)=>q+(U[a.id]||0)*rate(a.cur),0)},
  uv=inU?bs.map((m,i)=>{const u=ua(i,m);return u==null?null:f(m)+u}):null,n=B.list.length,acc=single?D.accs.find(a=>a.id==aid)||{}:null,cu=single?acc.cur:"TWD",sv=v.slice(1),first=v[0],last=v[n];
  const opts=[["net","淨資產"],["asset","資產"],["debt","負債"],...selA.map(a=>["acc:"+a.id,a.n])],lab=(opts.find(o=>o[0]==sel)||opts[0])[1];
@@ -1082,10 +1082,18 @@ function hcur(h){return h.mk=="us"?"USD":h.mk=="sg"?"SGD":"TWD"}
 function hconv(h,a){return rate(hcur(h))/rate(a.cur)}
 function unreal(a){return(a.hold||[]).reduce((s,h)=>s+(h.p?h.sh*h.p-h.cost:0)*hconv(h,a),0)}
 function balV(a){return bal(a)+unreal(a)}
-// 每天記下各帳戶的未實現損益（帳戶幣別），資產趨勢的「含未實現」折線用
-function uhRec(){const L=D.accs.filter(a=>a.st!="off"&&(a.hold||[]).some(h=>h.p));if(!L.length)return 0;D.uh=D.uh||{};const o={};L.forEach(a=>{o[a.id]=Math.round(unreal(a)*100)/100});const d=today(),old=JSON.stringify(D.uh[d]||null);D.uh[d]=o;
- const ks=Object.keys(D.uh).sort();if(ks.length>800)ks.slice(0,ks.length-800).forEach(k=>delete D.uh[k]);return old!==JSON.stringify(o)}
-function uhAt(date){const U=D.uh||{};let b=null;for(const k in U)if(k<=date&&(!b||k>b))b=k;return b?U[b]:null}
+// 每天記下各帳戶的未實現損益（帳戶幣別），資產趨勢「含未實現」折線用。
+// 存在 IndexedDB（資料庫 mpdata／表 uh，key 為日期），不放進主要資料 D，所以不影響存檔速度與容量；每日保留、不設上限。
+let UH={},UHok=0,UHK=null;
+function udb(mode,fn){return new Promise(ok=>{try{const q=indexedDB.open("mpdata",1);q.onupgradeneeded=()=>q.result.createObjectStore("uh");q.onerror=()=>ok(null);
+ q.onsuccess=()=>{try{const db=q.result,t=db.transaction("uh",mode);fn(t.objectStore("uh"));t.oncomplete=()=>{db.close();ok(1)};t.onerror=t.onabort=()=>{db.close();ok(null)}}catch(e){ok(null)}}}catch(e){ok(null)}})}
+async function uhLoad(){const st={};let K,V;await udb("readonly",s=>{const a=s.getAllKeys(),b=s.getAll();a.onsuccess=()=>K=a.result;b.onsuccess=()=>V=b.result});if(K&&V)K.forEach((k,i)=>st[k]=V[i]);UH=Object.assign(st,UH);UHK=null;UHok=1;
+ if(D.uh){const old=D.uh;if(await udb("readwrite",s=>{for(const k in old)if(!UH[k])s.put(old[k],k)})){for(const k in old)if(!UH[k])UH[k]=old[k];UHK=null;delete D.uh;save()}}}
+function uhPutAll(u){if(!u)return;for(const k in u)UH[k]=u[k];UHK=null;udb("readwrite",s=>{for(const k in u)s.put(u[k],k)})}
+function uhRec(){const L=D.accs.filter(a=>a.st!="off"&&(a.hold||[]).some(h=>h.p));if(!L.length)return 0;const o={};L.forEach(a=>{o[a.id]=Math.round(unreal(a)*100)/100});const d=today();
+ if(JSON.stringify(UH[d]||null)===JSON.stringify(o))return 0;if(!UH[d])UHK=null;UH[d]=o;udb("readwrite",s=>s.put(o,d));return 0}
+function uhAt(date){const K=UHK||(UHK=Object.keys(UH).sort());let lo=0,hi=K.length-1,b=-1;while(lo<=hi){const m=(lo+hi)>>1;if(K[m]<=date){b=m;lo=m+1}else hi=m-1}return b<0?null:UH[K[b]]}
+const bakJson=()=>JSON.stringify(Object.keys(UH).length?{...D,uh:UH}:D);
 function allHolds(){return D.accs.filter(a=>a.st!="off").flatMap(a=>(a.hold||[]).map(h=>({a,h})))}
 function holdName(r){const a=D.accs.find(x=>x.id==r.to),h=a&&(a.hold||[]).find(x=>x.id==r.hid);return h?(h.n||h.sym):"（已刪除的標的）"}
 function normSym(mk,v){v=String(v||"").trim().toUpperCase();return mk=="sg"?v.replace(/\.SI$/,""):mk=="tw"?v.replace(/\.(TWO?)$/,""):v}
@@ -1340,7 +1348,7 @@ function syncHist(){const L=lvl();while(hd<L)history.pushState({l:++hd},"")}
   const mo=new MutationObserver(syncHist);mo.observe($("md"),{attributes:true,attributeFilter:["class"]});mo.observe($("pkv"),{attributes:true,attributeFilter:["style"]});mo.observe($("main"),{childList:true})}catch(e){}})();
 function restoreBak(){if(!confirm("要還原成「更新前」的資料嗎？目前的資料會被取代。"))return;try{localStorage.setItem("mp2",localStorage.getItem("mp2_bak"));location.reload()}catch(e){toast("還原失敗")}}
 try{if("serviceWorker" in navigator&&/^https?:/.test(location.protocol)&&!window.Capacitor&&location.hostname!="localhost")navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
-render();window.__rendered=1;setTimeout(schedLow,3000);setTimeout(()=>{try{if(uhRec())save()}catch(e){}},1500);
+render();window.__rendered=1;setTimeout(schedLow,3000);setTimeout(()=>{uhLoad().then(()=>{try{uhRec()}catch(e){}if(S.tab=="cht"&&!S.page)render()})},300);
 </script>
 <script>(async function(){var C=window.Capacitor,P=C&&C.Plugins&&C.Plugins.Preferences;
 /* 開啟加速：先顯示上次的首頁畫面（mp_snap），程式跑完會換成最新內容 */
