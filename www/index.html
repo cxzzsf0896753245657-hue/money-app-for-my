@@ -290,7 +290,7 @@ const rid=()=>Date.now()+Math.floor(Math.random()*1e6);
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 let D=null,S={tab:"book",led:"總資產",ym:today().slice(0,7),ct:"exp",sub:"cat",edit:null,f:{},fl:{},rot:0};
 try{D=JSON.parse(localStorage.getItem("mp2"))}catch(e){}
-const APP_VER="2026.11.29c";
+const APP_VER="2026.11.29d";
 // 線上更新（僅 App 版）：從 GitHub 讀最新的頁面，有變動就存起來，重新開啟後套用
 const OTA_URL="https://raw.githubusercontent.com/cxzzsf0896753245657-hue/money-app-for-my/main/www/index.html";
 const isApp=()=>!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
@@ -1228,7 +1228,7 @@ function myAnnualExp(){const t=today(),a=addD(t,-364),L=D.tx.filter(x=>x.type=="
 function myDca(){const f={day:365/12,week:52/12,biweek:26/12,month:1,year:1/12};return Math.round(D.rec.filter(r=>r.dca).reduce((s,r)=>s+r.amt*rate((D.accs.find(a=>a.id==r.acc)||{}).cur)*(fqM(r)||1),0)/100)/100}
 const PF={
  lao:[{k:"age",l:"目前年齡",half:1},{k:"ret",l:"預計退休年齡",half:1},{k:"sal",l:"目前月薪（NTD）",h:"高於勞保投保薪資上限 45,800 的部分，勞保試算以上限為準。"},{k:"svcY",l:"已累積勞保年資（年）",half:1},{k:"svcM",l:"加上（月，0–11）",half:1,h:"可到勞保局 e-Service 查詢實際年資，例如 5 年 8 個月。"},{k:"self",l:"勞退自提比例（%，0–6）",h:"自提部分可從當年度薪資所得中扣除（免稅優惠）。"},{k:"lb",l:"目前勞退個人專戶餘額（NTD，選填）",h:"可到勞保局 e-Service 查詢；不知道就留 0。"},{k:"sg",l:"薪資年成長（%）",half:1},{k:"lr",l:"勞退帳戶年化報酬（%）",half:1}],
- goal:[{k:"age",l:"目前年齡",half:1},{k:"ret",l:"預計退休年齡",half:1},{k:"exp",l:"退休後年支出（萬，今日幣值）",link:"exp",lt:"近一年支出"},{k:"wr",l:"提領率（%）",half:1},{k:"inf",l:"通膨率（%）",half:1,link:"inf",lt:"近一年平均通膨"},{k:"pen",l:"預期勞保＋勞退月領（NTD）",link:"pen",lt:"勞保勞退試算"},{k:"asset",l:"目前累積資產（萬）",link:"asset",lt:"儲蓄與投資帳戶"},{k:"mon",l:"每月投入（萬）",link:"mon",lt:"定期定額合計",half:1},{k:"rr",l:"假設年化報酬（%）",half:1,link:"rr",lt:"你的投資實際年化（資金加權，限 0–12%）"}],
+ goal:[{k:"age",l:"目前年齡",half:1},{k:"ret",l:"預計退休年齡",half:1},{k:"exp",l:"退休後年支出（萬，今日幣值）",link:"exp",lt:"近一年支出"},{k:"wr",l:"提領率（%）",half:1},{k:"inf",l:"通膨率（%）",half:1,link:"inf",lt:"近一年平均通膨"},{k:"pen",l:"預期勞保＋勞退月領（NTD）",link:"pen",lt:"勞保勞退試算"},{k:"asset",l:"目前累積資產（萬）",link:"asset",lt:"儲蓄與投資帳戶"},{k:"mon",l:"每月投入（萬）",link:"mon",lt:"定期定額合計",half:1},{k:"rr",l:"假設年化報酬（%）",half:1,link:"rr",lt:"你的投資實際年化（資金加權；虧損時以 0% 計）"}],
  adv:[{k:"mcYears",l:"退休期間（年）",half:1},{k:"mcSd",l:"報酬標準差（%）",half:1,h:"股債均衡約 10–12%，全股約 15–18%。"},{k:"mcStart",l:"退休起始資產（萬）",link:"mcStart",lt:"預估退休資產"},{k:"mcWd",l:"年提領金額（萬，退休第一年）",link:"mcWd",lt:"退休時年提領",h:"之後每年隨通膨增加。"}]};
 function planField(f){const p=D.plan,au=autoOn(p,f.k),val=f.k=="svcY"?Math.floor(p.svc+1e-9):f.k=="svcM"?Math.round((p.svc-Math.floor(p.svc+1e-9))*12):p[f.k];
  const note=f.link?(au?"自動："+(f.link=="inf"?(D.cpi?D.cpi.y+" 年台灣平均通膨":"尚未取得資料，暫用你填的值"):f.lt):"手動輸入中"):"";
@@ -1256,7 +1256,7 @@ const AUTOK=["exp","asset","mon","pen","mcStart","mcWd","inf","mcInf","rr"];
 const autoOn=(p,k)=>(p.auto||{})[k]!==false;
 function alOff(k){document.querySelectorAll('[data-al="'+k+'"]').forEach(b=>{b.textContent="手動";b.classList.remove("on")});const n=document.querySelector('[data-an="'+k+'"]');if(n)n.textContent="手動設定中，按「手動」可改回自動"}
 function autoVal(k,p){let v;if(k=="inf"||k=="mcInf")return D.cpi?D.cpi.v:undefined;
- if(k=="exp")v=myAnnualExp();else if(k=="asset")v=myAssets();else if(k=="mon")v=myDca();else if(k=="pen")v=Math.round(calcLao(p).total);else if(k=="rr"){const x=groupXirr(D.accs.filter(a=>a.st=="on"&&(a.hold||[]).length));v=x&&!x.short?Math.round(Math.min(30,Math.max(0,x.r*100))*10)/10:undefined}
+ if(k=="exp")v=myAnnualExp();else if(k=="asset")v=myAssets();else if(k=="mon")v=myDca();else if(k=="pen")v=Math.round(calcLao(p).total);else if(k=="rr"){const x=groupXirr(D.accs.filter(a=>a.st=="on"&&(a.hold||[]).length));v=x&&!x.short?Math.round(Math.max(0,x.r*100)*10)/10:undefined}
  else if(k=="mcStart")v=Math.round(calcGap(p).proj*10)/10;else if(k=="mcWd"){const g=calcGap(p);v=Math.round(Math.max(0,g.expRet-p.pen*12/10000)*10)/10}
  return v}
 function autoPlan(skipEl){const p=D.plan;p.auto=p.auto||{};let ch=false;
