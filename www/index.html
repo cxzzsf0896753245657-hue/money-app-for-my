@@ -250,7 +250,7 @@ nav button.t.pop svg{animation:ipop .42s var(--ease-spring)}@keyframes ipop{0%{t
 .toast{animation:tin .3s var(--ease-out) backwards}.toast.out{animation:tout .22s ease-in forwards}
 @keyframes tin{from{opacity:0;transform:translate(-50%,16px) scale(.94);filter:blur(4px)}}@keyframes tout{to{opacity:0;transform:translate(-50%,8px) scale(.96);filter:blur(3px)}}
 .card,.chip.on,.seg3 button{transition:background-color var(--dur-quick),color var(--dur-quick)}
-</style><script>window.__errs=[];addEventListener("error",function(e){window.__errs.push(e.message)});setTimeout(function(){var m=document.getElementById("main");if(m&&!m.firstElementChild&&!m.textContent.trim()){var d=document.createElement("div");d.style.cssText="padding:24px;font:14px/1.6 sans-serif;color:#333";d.textContent="畫面沒有正常顯示。請關閉 App 重開；仍然空白請回報這段訊息："+(window.__errs.join(" | ")||"無");m.appendChild(d)}},3500)</script></head><body>
+</style><script>window.__errs=[];addEventListener("error",function(e){window.__errs.push(e.message)});setTimeout(function(){if(window.__rendered)return;var d=document.createElement("div");d.style.cssText="padding:24px;font:14px/1.6 sans-serif;color:#333;background:#fff3f3;position:relative;z-index:99";d.textContent="畫面沒有正常載入。請關閉 App 重開；仍然有問題請回報這段訊息："+(window.__errs.join(" | ")||"無");document.body.insertBefore(d,document.body.firstChild)},5000)</script></head><body>
 <div id="main"></div>
 <nav id="nav"></nav>
 <div id="pkv" class="pkv" style="display:none"></div>
@@ -289,7 +289,7 @@ const rid=()=>Date.now()+Math.floor(Math.random()*1e6);
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 let D=null,S={tab:"book",led:"總資產",ym:today().slice(0,7),ct:"exp",sub:"cat",edit:null,f:{},fl:{},rot:0};
 try{D=JSON.parse(localStorage.getItem("mp2"))}catch(e){}
-const APP_VER="2026.11.27c";
+const APP_VER="2026.11.29";
 // 線上更新（僅 App 版）：從 GitHub 讀最新的頁面，有變動就存起來，重新開啟後套用
 const OTA_URL="https://raw.githubusercontent.com/cxzzsf0896753245657-hue/money-app-for-my/main/www/index.html";
 const isApp=()=>!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
@@ -297,7 +297,7 @@ function pageKey(h){const st=(/<style>([\s\S]*?)<\/style>/.exec(h)||[])[1]||"",s
 async function otaCheck(manual){if(!isApp()){if(manual)toast("網頁版每次開啟就是最新版");return}const P=Capacitor.Plugins.Preferences;
  try{const r=await fetch(OTA_URL+"?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw 0;const t=await r.text();if(t.indexOf('id="app-src"')<0||t.indexOf("</html>")<0)throw 0;
   const key=pageKey(t),cur=localStorage.getItem("ota_key")||pageKey(document.documentElement.outerHTML);if(key===cur){if(manual)toast("已經是最新版");return}
-  await P.set({key:"ota_html",value:t});localStorage.setItem("ota_key",key);localStorage.setItem("ota_apk",window.__apkVer||APP_VER);localStorage.removeItem("ota_try");
+  if(window.__idb){const N=new DOMParser().parseFromString(t,"text/html"),ns=N.querySelector("style"),na=N.getElementById("app-src");if(!ns||!na)throw 0;const ok=await window.__idb("readwrite",s=>s.put({key,css:ns.textContent,body:[...N.body.children].filter(e=>e.tagName!="SCRIPT").map(e=>e.outerHTML).join(""),src:na.textContent},"ota"),1);if(!ok)throw 0;try{await P.remove({key:"ota_html"})}catch(x){}}else await P.set({key:"ota_html",value:t});localStorage.setItem("ota_key",key);localStorage.setItem("ota_apk",window.__apkVer||APP_VER);localStorage.removeItem("ota_try");
   document.body.insertAdjacentHTML("beforeend",`<div class="otab" id="otab"><span>新版已下載完成</span><button onclick="location.reload()">立即套用</button><button class="x" onclick="this.parentNode.remove()" aria-label="稍後">${ic("x",16)}</button></div>`)}
  catch(e){if(manual)toast("檢查更新失敗，請確認網路")}}
 setTimeout(()=>{try{localStorage.removeItem("ota_try")}catch(e){}otaCheck()},4000);
@@ -353,7 +353,9 @@ function render(){const m=$("main");let f=S.fx;
  render0();cuRun()}
 function fxIn(){const f=S.fx;S.fx=0;if(!f||!S.same)return;const[k,r]=fxSplit(f);document.querySelectorAll('#main .fxr[data-r="'+r+'"]').forEach(e=>{e.classList.add("fi"+k);setTimeout(()=>e.classList.remove("fi"+k),520)})}
 const SY={};
-function render0(){const k=S.page?"p:"+S.page.t:"t:"+S.tab,ch=S.pkk!==undefined&&S.pkk!==k,bk=S.db;if(ch)SY[S.pkk]=scrollY;render1();S.rs=ch&&bk&&SY[k]>0?SY[k]:0;if(ch)scrollTo(0,S.rs);fxIn()}
+function render0(){const k=S.page?"p:"+S.page.t:"t:"+S.tab,ch=S.pkk!==undefined&&S.pkk!==k,bk=S.db;if(ch)SY[S.pkk]=scrollY;render1();S.rs=ch&&bk&&SY[k]>0?SY[k]:0;if(ch)scrollTo(0,S.rs);fxIn();snapSave()}
+// 開啟加速：記住最後一次的首頁畫面，下次開啟時先顯示，程式載入完再換成最新畫面
+let snapT=0;function snapSave(){clearTimeout(snapT);snapT=setTimeout(()=>{try{if(S.page||S.tab!="book")return;const r=document.documentElement,m=$("main").innerHTML;if(m.length>300000)return;localStorage.setItem("mp_snap",JSON.stringify({s:r.getAttribute("style")||"",t:r.dataset.theme||"",m,n:$("nav").innerHTML}))}catch(e){}},800)}
 function render1(){
  applyTheme();mvGo();
  if(S.page){$("nav").style.display="none";$("main").innerHTML=({cats:pgCats,leds:pgLeds,accd:pgAcc,accs:pgAccs,recs:pgRecs,recnew:pgRecNew,recf:pgRecF,plan:pgPlan,range:pgRange,buds:pgBuds,bplan:pgBPlan,budnew:pgBudNew,budf:pgBudF,ctx:pgCtx})[S.page.t]();return}
@@ -1324,17 +1326,22 @@ function syncHist(){const L=lvl();while(hd<L)history.pushState({l:++hd},"")}
   const mo=new MutationObserver(syncHist);mo.observe($("md"),{attributes:true,attributeFilter:["class"]});mo.observe($("pkv"),{attributes:true,attributeFilter:["style"]});mo.observe($("main"),{childList:true})}catch(e){}})();
 function restoreBak(){if(!confirm("要還原成「更新前」的資料嗎？目前的資料會被取代。"))return;try{localStorage.setItem("mp2",localStorage.getItem("mp2_bak"));location.reload()}catch(e){toast("還原失敗")}}
 try{if("serviceWorker" in navigator&&/^https?:/.test(location.protocol)&&!window.Capacitor&&location.hostname!="localhost")navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
-render();setTimeout(schedLow,3000);
+render();window.__rendered=1;setTimeout(schedLow,3000);
 </script>
 <script>(async function(){var C=window.Capacitor,P=C&&C.Plugins&&C.Plugins.Preferences;
-/* 線上更新：App 版若已下載較新的頁面，就改用它（同一個來源，資料不受影響）。
-   ota_try：套用後若沒順利開起來，下次開啟就退回安裝包內建版本。ota_apk：換裝新 APK 後丟掉舊的線上版本。 */
+/* 開啟加速：先顯示上次的首頁畫面（mp_snap），程式跑完會換成最新內容 */
+function snap(){try{var j=JSON.parse(localStorage.getItem("mp_snap")||"null"),m=document.getElementById("main"),n=document.getElementById("nav");if(!j||!j.m||!m||m.firstChild)return;var r=document.documentElement;if(j.s)r.setAttribute("style",j.s);if(j.t)r.dataset.theme=j.t;m.innerHTML=j.m;if(n&&j.n)n.innerHTML=j.n}catch(e){}}
+snap();
+/* 線上版本存在 IndexedDB（比 Preferences 快）；舊格式（Preferences 的 ota_html）仍可讀 */
+function idb(mode,fn,w){return new Promise(function(ok){try{var q=indexedDB.open("mpota",1);q.onupgradeneeded=function(){q.result.createObjectStore("kv")};q.onerror=function(){ok(null)};q.onsuccess=function(){try{var t=q.result.transaction("kv",mode),r=fn(t.objectStore("kv"));t.oncomplete=function(){q.result.close();ok(w?1:r&&r.result)};t.onerror=t.onabort=function(){q.result.close();ok(null)}}catch(e){ok(null)}}}catch(e){ok(null)}})}
+window.__idb=idb;
+/* ota_try：套用後若沒順利開起來，下次開啟就退回安裝包內建版本。ota_apk：換裝新 APK 後丟掉舊的線上版本。 */
 try{if(P&&!window.__otaOn){var m=/const APP_VER="([^"]*)"/.exec(document.getElementById("app-src").textContent);window.__apkVer=m?m[1]:"";
- if(localStorage.getItem("ota_key")){var bad=localStorage.getItem("ota_try")||localStorage.getItem("ota_apk")!==window.__apkVer,h=bad?null:(await P.get({key:"ota_html"})).value;
-  if(h&&h.indexOf('id="app-src"')>0){var N=new DOMParser().parseFromString(h,"text/html"),ns=N.querySelector("style"),na=N.getElementById("app-src");
-   if(ns&&na){localStorage.setItem("ota_try","1");window.__otaOn=1;document.querySelector("style").textContent=ns.textContent;
-    [].slice.call(document.body.children).forEach(function(e){if(e.tagName!="SCRIPT")e.remove()});var first=document.body.firstChild;
-    [].slice.call(N.body.children).forEach(function(e){if(e.tagName!="SCRIPT")document.body.insertBefore(document.importNode(e,true),first)});
-    document.getElementById("app-src").textContent=na.textContent}}
-  if(!window.__otaOn){localStorage.removeItem("ota_key");localStorage.removeItem("ota_try");localStorage.removeItem("ota_apk");try{await P.remove({key:"ota_html"})}catch(x){}}}}}catch(e){}
+ var ok=localStorage.getItem("ota_key");if(ok){var bad=localStorage.getItem("ota_try")||localStorage.getItem("ota_apk")!==window.__apkVer,pk=null;
+  if(!bad){pk=await idb("readonly",function(s){return s.get("ota")});if(!(pk&&pk.key===ok&&pk.src&&pk.css)){pk=null;var h=(await P.get({key:"ota_html"})).value;
+   if(h&&h.indexOf('id="app-src"')>0){var N=new DOMParser().parseFromString(h,"text/html"),ns=N.querySelector("style"),na=N.getElementById("app-src");if(ns&&na)pk={css:ns.textContent,body:[].slice.call(N.body.children).filter(function(e){return e.tagName!="SCRIPT"}).map(function(e){return e.outerHTML}).join(""),src:na.textContent}}}}
+  if(pk){localStorage.setItem("ota_try","1");window.__otaOn=1;document.querySelector("style").textContent=pk.css;
+   [].slice.call(document.body.children).forEach(function(e){if(e.tagName!="SCRIPT")e.remove()});document.body.insertAdjacentHTML("afterbegin",pk.body);
+   document.getElementById("app-src").textContent=pk.src;snap()}
+  if(!window.__otaOn){localStorage.removeItem("ota_key");localStorage.removeItem("ota_try");localStorage.removeItem("ota_apk");try{await P.remove({key:"ota_html"})}catch(x){}idb("readwrite",function(s){return s.delete("ota")},1)}}}}catch(e){}
 try{if(P&&!localStorage.getItem("mp2")){var r=await P.get({key:"mp2"});if(r&&r.value)localStorage.setItem("mp2",r.value)}}catch(e){}var s=document.createElement("script");s.text=document.getElementById("app-src").textContent;document.body.appendChild(s)})()</script></body></html>
