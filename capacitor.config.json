@@ -1,14 +1,15 @@
 {
-  "appId": "com.example.moneyapp",
-  "appName": "記帳本",
-  "webDir": "www",
-  "plugins": {
-    "CapacitorHttp": {
-      "enabled": true
-    },
-    "LocalNotifications": {
-      "smallIcon": "ic_stat_wallet",
-      "iconColor": "#3D5BD6"
-    }
-  }
+	"appId": "com.example.moneyapp",
+	"appName": "記帳本",
+	"webDir": "www",
+	"plugins": {
+		"CapacitorHttp": {
+			"enabled": true
+		},
+		"LocalNotifications": {
+			"smallIcon": "ic_stat_wallet",
+			"iconColor": "#3D5BD6"
+		}
+	},
+	"backgroundColor": "#f3f5fa"
 }

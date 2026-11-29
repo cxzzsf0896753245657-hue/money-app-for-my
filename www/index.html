@@ -253,6 +253,7 @@ nav button.t.pop svg{animation:ipop .42s var(--ease-spring)}@keyframes ipop{0%{t
 </style><script>window.__errs=[];addEventListener("error",function(e){window.__errs.push(e.message)});setTimeout(function(){if(window.__rendered)return;var d=document.createElement("div");d.style.cssText="padding:24px;font:14px/1.6 sans-serif;color:#333;background:#fff3f3;position:relative;z-index:99";d.textContent="畫面沒有正常載入。請關閉 App 重開；仍然有問題請回報這段訊息："+(window.__errs.join(" | ")||"無");document.body.insertBefore(d,document.body.firstChild)},5000)</script></head><body>
 <div id="main"></div>
 <nav id="nav"></nav>
+<script>try{(function(){var j=JSON.parse(localStorage.getItem("mp_snap")||"null"),m=document.getElementById("main"),n=document.getElementById("nav");if(!j||!j.m||!m||m.firstChild)return;var r=document.documentElement;if(j.s)r.setAttribute("style",j.s);if(j.t)r.dataset.theme=j.t;m.innerHTML=j.m;if(n&&j.n)n.innerHTML=j.n;window.__snapOn=1})()}catch(e){}</script>
 <div id="pkv" class="pkv" style="display:none"></div>
 <div class="modal" id="md" onclick="if(event.target===this)closeM()"><div class="sheet" id="sh"></div></div>
 <script id="app-src" type="text/plain">
@@ -289,7 +290,7 @@ const rid=()=>Date.now()+Math.floor(Math.random()*1e6);
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 let D=null,S={tab:"book",led:"總資產",ym:today().slice(0,7),ct:"exp",sub:"cat",edit:null,f:{},fl:{},rot:0};
 try{D=JSON.parse(localStorage.getItem("mp2"))}catch(e){}
-const APP_VER="2026.11.29";
+const APP_VER="2026.11.29b";
 // 線上更新（僅 App 版）：從 GitHub 讀最新的頁面，有變動就存起來，重新開啟後套用
 const OTA_URL="https://raw.githubusercontent.com/cxzzsf0896753245657-hue/money-app-for-my/main/www/index.html";
 const isApp=()=>!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
@@ -363,7 +364,7 @@ function render1(){
  $("nav").innerHTML=[["book","notebook-pen","記帳本"],["wal","wallet","錢包"],["add"],["cht","chart-pie","圖表"],["more","layout-grid","更多"]].map(([k,i,l])=>k=="add"?`<button class="fab" onclick="openAdd()" aria-label="新增記帳">${ic("plus",28)}</button>`:`<button class="t ${S.tab==k?"on":""}" onclick="tab('${k}')">${ic(i,24)}${l}</button>`).join("");
  $("main").innerHTML=({book:vBook,wal:vWal,cht:vCht,more:vMore})[S.tab]();navInd()}
 function navInd(){const n=$("nav"),c=TORD[S.tab],lt=S.lt;S.lt=S.tab;if(c===undefined)return;const i=document.createElement("i");i.className="ind";const pos=k=>"calc("+(TORD[k]*20+10)+"% - 14px)";i.style.left=pos(lt!==undefined&&lt!=S.tab&&TORD[lt]!==undefined?lt:S.tab);n.appendChild(i);
- if(lt!=S.tab){const b=n.querySelector("button.t.on");if(b&&lt!==undefined)b.classList.add("pop");void i.offsetWidth;i.style.left=pos(S.tab)}}
+ if(lt!==undefined&&lt!=S.tab){const b=n.querySelector("button.t.on");if(b&&lt!==undefined)b.classList.add("pop");void i.offsetWidth;i.style.left=pos(S.tab)}}
 const bar=(t,r)=>`<header class="bar"><h1>${t}</h1><div style="display:flex">${r||""}</div></header>`;
 const mnav=()=>`<div class="mn">${ib("chevron-left","mv(-1)","上個月")}<button onclick="S.rt='br';pgo('range')" style="display:flex;align-items:center;gap:4px;font-size:inherit;font-weight:600;color:inherit;min-height:44px">${S.br?crLabelOf(S.br):S.ym.slice(0,4)+" 年 "+(+S.ym.slice(5))+" 月"}${ic("chevron-down",16)}</button>${ib("chevron-right","mv(1)","下個月")}</div>`;
 const empty=(i,t)=>`<div class="empty">${ic(i,40)}<div>${t}</div></div>`;
@@ -1330,7 +1331,7 @@ render();window.__rendered=1;setTimeout(schedLow,3000);
 </script>
 <script>(async function(){var C=window.Capacitor,P=C&&C.Plugins&&C.Plugins.Preferences;
 /* 開啟加速：先顯示上次的首頁畫面（mp_snap），程式跑完會換成最新內容 */
-function snap(){try{var j=JSON.parse(localStorage.getItem("mp_snap")||"null"),m=document.getElementById("main"),n=document.getElementById("nav");if(!j||!j.m||!m||m.firstChild)return;var r=document.documentElement;if(j.s)r.setAttribute("style",j.s);if(j.t)r.dataset.theme=j.t;m.innerHTML=j.m;if(n&&j.n)n.innerHTML=j.n}catch(e){}}
+function snap(){try{var j=JSON.parse(localStorage.getItem("mp_snap")||"null"),m=document.getElementById("main"),n=document.getElementById("nav");if(!j||!j.m||!m||m.firstChild)return;var r=document.documentElement;if(j.s)r.setAttribute("style",j.s);if(j.t)r.dataset.theme=j.t;m.innerHTML=j.m;if(n&&j.n)n.innerHTML=j.n;window.__snapOn=1}catch(e){}}
 snap();
 /* 線上版本存在 IndexedDB（比 Preferences 快）；舊格式（Preferences 的 ota_html）仍可讀 */
 function idb(mode,fn,w){return new Promise(function(ok){try{var q=indexedDB.open("mpota",1);q.onupgradeneeded=function(){q.result.createObjectStore("kv")};q.onerror=function(){ok(null)};q.onsuccess=function(){try{var t=q.result.transaction("kv",mode),r=fn(t.objectStore("kv"));t.oncomplete=function(){q.result.close();ok(w?1:r&&r.result)};t.onerror=t.onabort=function(){q.result.close();ok(null)}}catch(e){ok(null)}}}catch(e){ok(null)}})}
@@ -1344,4 +1345,4 @@ try{if(P&&!window.__otaOn){var m=/const APP_VER="([^"]*)"/.exec(document.getElem
    [].slice.call(document.body.children).forEach(function(e){if(e.tagName!="SCRIPT")e.remove()});document.body.insertAdjacentHTML("afterbegin",pk.body);
    document.getElementById("app-src").textContent=pk.src;snap()}
   if(!window.__otaOn){localStorage.removeItem("ota_key");localStorage.removeItem("ota_try");localStorage.removeItem("ota_apk");try{await P.remove({key:"ota_html"})}catch(x){}idb("readwrite",function(s){return s.delete("ota")},1)}}}}catch(e){}
-try{if(P&&!localStorage.getItem("mp2")){var r=await P.get({key:"mp2"});if(r&&r.value)localStorage.setItem("mp2",r.value)}}catch(e){}var s=document.createElement("script");s.text=document.getElementById("app-src").textContent;document.body.appendChild(s)})()</script></body></html>
+try{if(P&&!localStorage.getItem("mp2")){var r=await P.get({key:"mp2"});if(r&&r.value)localStorage.setItem("mp2",r.value)}}catch(e){}if(window.__snapOn)await new Promise(function(r){requestAnimationFrame(function(){setTimeout(r,0)})});var s=document.createElement("script");s.text=document.getElementById("app-src").textContent;document.body.appendChild(s)})()</script></body></html>
