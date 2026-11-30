@@ -140,14 +140,15 @@ def roc_date(s):
 
 
 def twt48u():
-    """證交所除權除息預告表：回傳 {股票代號: (日期, 每股現金股利)}。抓不到回傳空。"""
+    """證交所除權除息預告表：回傳 {股票代號: (日期, 每股現金股利)}。抓不到回傳空。
+    原本的 TWT48U 網址已改為回傳網頁，2026-11 起改用 TWT48U_ALL。"""
     out = {}
     try:
-        for x in get("https://openapi.twse.com.tw/v1/exchangeReport/TWT48U"):
+        for x in get("https://openapi.twse.com.tw/v1/exchangeReport/TWT48U_ALL"):
             code = x.get("Code") or x.get("股票代號")
             d = roc_date(x.get("Date") or x.get("資料日期") or "")
-            amt = num(x.get("CashDividend") or x.get("權值+息值") or x.get("Exdividend"))
-            kind = str(x.get("權/息") or x.get("Exrights/Exdividend") or "")
+            amt = num(x.get("CashDividend") or x.get("權值+息值"))
+            kind = str(x.get("Exdividend") or x.get("權/息") or x.get("Exrights/Exdividend") or "")
             if code and d and (not kind or "息" in kind):
                 out[code] = (d, amt)
     except Exception as e:  # noqa: BLE001
