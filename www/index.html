@@ -292,7 +292,7 @@ const rid=()=>Date.now()+Math.floor(Math.random()*1e6);
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 let D=null,S={tab:"book",led:"總資產",ym:today().slice(0,7),ct:"exp",sub:"cat",edit:null,f:{},fl:{},rot:0};
 try{D=JSON.parse(localStorage.getItem("mp2"))}catch(e){}
-const APP_VER="2026.11.30f";
+const APP_VER="2026.11.30g";
 // 線上更新（僅 App 版）：從 GitHub 讀最新的頁面，有變動就存起來，重新開啟後套用
 const OTA_URL="https://raw.githubusercontent.com/cxzzsf0896753245657-hue/money-app-for-my/main/www/index.html";
 const isApp=()=>!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
@@ -1221,9 +1221,10 @@ function saveDca(){if(ndBad())return toast("請輸入間隔天數");dcaGrab();co
 const KST=[[0,2,"0–1 歲"],[2,6,"2–5 歲・幼兒園"],[6,12,"6–11 歲・國小"],[12,15,"12–14 歲・國中"],[15,18,"15–17 歲・高中"],[18,22,"18–21 歲・大學"]],
  KREF={pub:[22,15,15,18,20,22],pri:[32,30,35,38,35,30]},KALW=[6,7.2,8.4],KBIRTH=10,KEDU=0.01;
 // 0–18 歲成長津貼（0–6 歲每年 6 萬、7–17 歲每年 3 萬給家長）尚未上路，上路後再加入計算
-const KRX=/子女|小孩|孩子|育兒|寶寶|嬰|托育|托嬰|學費|安親|補習|奶粉|尿布|幼兒園|才藝/;
+// 已出生的小孩：用記帳「子女」分類（所有子分類合計）近一年的實際支出，取代目前階段的整年合計
+const KCAT="子女",kidCatOk=()=>(C.exp||[]).some(c=>c.n==KCAT);
 let KAm={k:"",v:null};
-function kidAct(){const k=D.tx.length+"|"+today();if(KAm.k==k)return KAm.v;const t=today(),a=addD(t,-364),L=D.tx.filter(x=>x.type=="exp"&&!x.adj&&x.date>=a&&x.date<=t&&KRX.test(x.cat||""));let v=null;
+function kidAct(){const k=D.tx.length+"|"+today();if(KAm.k==k)return KAm.v;const t=today(),a=addD(t,-364),L=D.tx.filter(x=>x.type=="exp"&&!x.adj&&x.date>=a&&x.date<=t&&(x.cat||"").split("/")[0]==KCAT);let v=null;
  if(L.length){const first=L.reduce((m,x)=>x.date<m?x.date:m,t),days=Math.min(365,Math.max(90,daysBetween(first,t)));v={v:Math.round(L.reduce((q,x)=>q+val(x),0)/days*365/1000)/10,cats:[...new Set(L.map(x=>x.cat))]}}
  KAm={k,v};return v}
 const kidCost=e=>e.cost&&e.cost.length==6?e.cost:KREF[e.sch=="pri"?"pri":"pub"];
@@ -1328,7 +1329,7 @@ function evPane(){const e=S.ev,p=D.plan,inp=(id,l,v,h)=>`<div style="margin-top:
   `<div class="tr" style="margin-top:12px"><small style="font-size:13px;font-weight:600">學校</small>${seg("sch",[["pub","公立"],["pri","私立"]])}</div><div class="tr" style="margin-top:10px"><small style="font-size:13px;font-weight:600">算到</small>${seg("to",[[18,"18 歲"],[22,"大學畢業（22 歲）"]])}</div>`+
   `<div style="margin-top:12px"><div class="tr"><small style="font-size:13px;font-weight:600">各階段每年支出（萬，今日幣值）</small>${e.cost?`<button class="atg" onclick="evRef()">恢復參考值</button>`:`<small class="s">參考值</small>`}</div>`+
   KST.map((q,i)=>`<div class="tr" style="gap:8px;margin-top:6px"><span style="font-size:14px">${q[2]}</span><input id="kc${i}" type="number" inputmode="decimal" step="any" value="${kc[i]}" oninput="evPrev()" style="width:96px;flex:none;margin:0;text-align:right"></div>`).join("")+`</div>`+
-  (born?`<label class="tr" style="margin-top:12px;gap:8px;justify-content:flex-start;cursor:pointer"><input type="checkbox" id="ev_act" ${e.act!==false?"checked":""} onchange="evPrev()" style="width:20px;height:20px;margin:0;flex:none"><span>目前階段改用記帳的實際支出</span></label><small class="s" id="evact"></small>`:"")+
+  (born?`<label class="tr" style="margin-top:12px;gap:8px;justify-content:flex-start;cursor:pointer"><input type="checkbox" id="ev_act" ${e.act!==false?"checked":""} onchange="evPrev()" style="width:20px;height:20px;margin:0;flex:none"><span>目前階段改用記帳的實際支出</span></label><small class="s" id="evact"></small>${kidCatOk()?"":`<button class="btn o" style="width:100%;margin-top:8px" onclick="kidCatAdd()">建立「子女」分類</button>`}`:"")+
   `<small class="s" style="display:block;margin-top:8px">參考值是依學費、托育行情與常見估算整理的概估，不是官方統計，可以直接改。每年依通膨再加 1% 成長；已自動扣除生育補助 10 萬、0–1 歲育兒津貼（第 1 胎每月 5,000、第 2 胎 6,000、第 3 胎起 7,000）。0–18 歲成長津貼尚未上路，暫不計入。</small>`}
  else h+=`<div class="f2" style="align-items:start">${inp("ev_age","幾歲",e.age)}${inp("ev_amt","金額（萬，今日幣值）",e.amt)}</div>`;
  h+=`<div id="evpv" style="margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:14px;line-height:1.7"></div><div class="f2" style="margin-top:14px">${e.id?`<button class="btn o exp" onclick="evDel()">刪除</button>`:`<button class="btn o" onclick="closeM()">取消</button>`}<button class="btn" onclick="evSave()">儲存</button></div>`;
@@ -1337,9 +1338,10 @@ function evPrev(){evGrab();const e=S.ev,p=D.plan,el=$("evpv");if(!el)return;cons
  if(e.k=="house"){const h=houseCalc(p,e);t=`${h.ba} 歲時房價約 <b>${wan(h.pn)}</b>（含通膨）<br>頭期款 <b>${wan(h.down)}</b>・貸款 ${wan(h.loan)}<br>每月房貸約 <b>NT$${n0(h.pm*1e4)}</b>，繳到 ${h.ba+h.yrs-1} 歲${h.ba+h.yrs-1>=p.ret?"（退休後仍要繳）":""}`}
  else if(e.k=="kid"){const rows=[];for(let A=Math.max(p.age,e.ba);A<e.ba+(e.to==18?18:22);A++){const x=evAt(tp,A).it.find(q=>q.id==te.id);rows.push([A,A-e.ba,x?x.v:0])}
   const tot=rows.reduce((q,r)=>q+r[2],0),first=rows[0];t=`共約 <b>${wan(tot)}</b>（含通膨、已扣補助）<br>`+(first?`${first[0]} 歲那年（小孩 ${first[1]} 歲）約 ${wan(first[2])}`:"已超過設定的年齡")+(rows.length>1?`，最後一年約 ${wan(rows[rows.length-1][2])}`:"");
-  const a=$("evact");if(a){const k=kidAct();a.textContent=k?"近一年相關支出約 "+k.v+" 萬（分類："+k.cats.slice(0,4).join("、")+(k.cats.length>4?"…":"")+"）":"記帳裡還沒有子女相關分類的支出（例如分類名稱含「子女、育兒、學費、補習」），暫用參考值。"}}
+  const a=$("evact");if(a){const k=kidAct();a.textContent=!kidCatOk()?"記帳裡還沒有「子女」分類，暫用參考值。建立後，請把小孩的吃飯、衣服、用品、醫療、學費等所有開銷都記在這個分類。":k?"「子女」分類近一年合計約 "+k.v+" 萬，會取代目前階段的整年合計（兩個以上已出生的小孩平均分）。小孩的吃飯、衣服等也要記在這個分類，才不會算少。":"「子女」分類近一年還沒有支出，暫用參考值。請把小孩的吃飯、衣服、用品、醫療、學費等所有開銷都記在這個分類。"}}
  else t=`到時約 <b>${wan(evTot(tp,te))}</b>（含通膨）`;
  el.innerHTML=t}
+function kidCatAdd(){if(!kidCatOk()){C.exp.push({n:KCAT,i:"baby",c:"#e0a458",s:[["飲食","utensils"],["衣物","shirt"],["用品","shopping-basket"],["醫療保險","stethoscope"],["教育","graduation-cap"],["其他","baby"]]});save()}evGrab();evPane();toast("已建立「子女」分類")}
 function evSave(){evGrab();const e=S.ev,p=D.plan;if(e.k=="house"&&!(e.price>0))return toast("請輸入房價");if(e.k=="one"&&!(e.amt>0))return toast("請輸入金額");if(e.k=="kid"&&!(e.ba>0))return toast("請輸入年齡");
  if(e.k!="kid"&&!(e.age>0))return toast("請輸入年齡");p.ev=p.ev||[];if(e.id){const i=p.ev.findIndex(x=>x.id==e.id);if(i>=0)p.ev[i]=e}else{e.id=rid();p.ev.push(e)}
  save();closeM();autoPlan();render();scrollTo(0,scrollY)}
