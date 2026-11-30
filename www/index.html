@@ -187,6 +187,7 @@ input[type=checkbox]{width:20px;height:20px;margin:0;flex:none;accent-color:var(
 .pkb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pkb.r{justify-content:flex-end}.pkb svg{color:var(--sub)}
 .tcb{width:24px;height:24px;border-radius:7px;border:2px solid var(--sub);display:grid;place-items:center;color:#fff;flex:none}.tcb.on{background:var(--pri);border-color:var(--pri)}.tcb.mid{background:var(--soft);border-color:var(--pri);color:var(--pri)}
 .seg2{display:inline-flex;background:var(--line);border-radius:999px;padding:2px}.seg2 button{border:0;background:none;padding:4px 12px;border-radius:999px;font:inherit;font-size:13px;color:var(--sub);min-height:30px}.seg2 button.on{background:var(--card);color:var(--tx);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.evb{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:8px 16px 10px}.evb .btn{display:flex;align-items:center;justify-content:center;gap:4px;padding:10px 4px;font-size:14px}
 .cap2{padding:0 20px 6px;color:var(--sub);font-size:12px;display:flex;justify-content:space-between;align-items:center}
 .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 16px 12px}
 .kp1{background:var(--card);border-radius:16px;padding:10px;box-shadow:var(--sh);min-width:0}
@@ -291,7 +292,7 @@ const rid=()=>Date.now()+Math.floor(Math.random()*1e6);
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 let D=null,S={tab:"book",led:"總資產",ym:today().slice(0,7),ct:"exp",sub:"cat",edit:null,f:{},fl:{},rot:0};
 try{D=JSON.parse(localStorage.getItem("mp2"))}catch(e){}
-const APP_VER="2026.11.30e";
+const APP_VER="2026.11.30f";
 // 線上更新（僅 App 版）：從 GitHub 讀最新的頁面，有變動就存起來，重新開啟後套用
 const OTA_URL="https://raw.githubusercontent.com/cxzzsf0896753245657-hue/money-app-for-my/main/www/index.html";
 const isApp=()=>!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
@@ -1216,6 +1217,27 @@ function saveDca(){if(ndBad())return toast("請輸入間隔天數");dcaGrab();co
  N.forEach(r=>{delete r._u;if(!r.g)delete r.g});old.forEach(r=>delete r._u);
  D.rec=D.rec.filter(x=>!old.includes(x));D.rec.splice(at>=0?at:D.rec.length,0,...N);runRec();save();pgo("recs")}
 
+// ── 未來大額支出（買房、養小孩、其他）：金額以今日幣值輸入，試算時依通膨換成當年金額（單位：萬）
+const KST=[[0,2,"0–1 歲"],[2,6,"2–5 歲・幼兒園"],[6,12,"6–11 歲・國小"],[12,15,"12–14 歲・國中"],[15,18,"15–17 歲・高中"],[18,22,"18–21 歲・大學"]],
+ KREF={pub:[22,15,15,18,20,22],pri:[32,30,35,38,35,30]},KALW=[6,7.2,8.4],KBIRTH=10,KEDU=0.01;
+// 0–18 歲成長津貼（0–6 歲每年 6 萬、7–17 歲每年 3 萬給家長）尚未上路，上路後再加入計算
+const KRX=/子女|小孩|孩子|育兒|寶寶|嬰|托育|托嬰|學費|安親|補習|奶粉|尿布|幼兒園|才藝/;
+let KAm={k:"",v:null};
+function kidAct(){const k=D.tx.length+"|"+today();if(KAm.k==k)return KAm.v;const t=today(),a=addD(t,-364),L=D.tx.filter(x=>x.type=="exp"&&!x.adj&&x.date>=a&&x.date<=t&&KRX.test(x.cat||""));let v=null;
+ if(L.length){const first=L.reduce((m,x)=>x.date<m?x.date:m,t),days=Math.min(365,Math.max(90,daysBetween(first,t)));v={v:Math.round(L.reduce((q,x)=>q+val(x),0)/days*365/1000)/10,cats:[...new Set(L.map(x=>x.cat))]}}
+ KAm={k,v};return v}
+const kidCost=e=>e.cost&&e.cost.length==6?e.cost:KREF[e.sch=="pri"?"pri":"pub"];
+function houseCalc(p,e){const inf=p.inf/100,ba=Math.max(Math.round(e.age),p.age),pn=e.price*Math.pow(1+inf,ba-p.age),down=pn*e.dp/100,loan=pn-down,i=e.rate/100/12,n=Math.max(0,Math.round(e.yrs*12)),pm=!n?0:i?loan*i/(1-Math.pow(1+i,-n)):loan/n;
+ return{ba,pn,down,loan,pm,pay:pm*12,yrs:Math.round(e.yrs),eq:A=>{if(A<ba)return 0;const k=Math.min(n,(A-ba+1)*12),bal=!n?0:i?loan*Math.pow(1+i,k)-pm*(Math.pow(1+i,k)-1)/i:loan-pm*k;return pn*Math.pow(1+inf,A-ba)-Math.max(0,bal)}}}
+function evAt(p,A){const ev=p.ev||[];if(!ev.length)return{t:0,it:[]};const inf=p.inf/100,y=A-p.age,it=[],kids=ev.filter(e=>e.k=="kid").sort((a,b)=>a.ba-b.ba||a.id-b.id),nb=kids.filter(k=>k.ba<=p.age).length;let act;
+ ev.forEach(e=>{let v=0;
+  if(e.k=="one"){if(A==Math.max(Math.round(e.age),p.age))v=e.amt*Math.pow(1+inf,y)}
+  else if(e.k=="house"){const h=houseCalc(p,e);if(A>=h.ba&&A<h.ba+h.yrs)v+=h.pay;if(A==h.ba)v+=h.down}
+  else if(e.k=="kid"){const c=A-e.ba,end=e.to==18?18:22;if(c>=0&&c<end){const st=KST.findIndex(q=>c>=q[0]&&c<q[1]);let base=kidCost(e)[st];
+   if(e.act!==false&&e.ba<=p.age){if(act===undefined)act=kidAct();const cs=p.age-e.ba;if(act&&act.v>0&&KST.findIndex(q=>cs>=q[0]&&cs<q[1])==st)base=act.v/nb}
+   v=base*Math.pow(1+inf+KEDU,y);if(c==0&&e.ba>=p.age)v-=KBIRTH;if(c<2)v-=KALW[Math.min(2,kids.indexOf(e))];v=Math.max(0,v)}}
+  if(v>0)it.push({id:e.id,n:e.n,k:e.k,v})});return{t:it.reduce((q,x)=>q+x.v,0),it}}
+function evTot(p,e){let t=0;for(let A=p.age;A<p.age+90;A++){const x=evAt(p,A).it.find(q=>q.id==e.id);if(x)t+=x.v}return t}
 const wan=v=>(Math.round(v*10)/10).toLocaleString("en-US",{maximumFractionDigits:1})+" 萬";
 function calcLao(p){
  const N=Math.max(0,p.ret-p.age),yrs=N+p.svc,ins=Math.min(p.sal,45800),A=ins*yrs*0.00775+3000,B=ins*yrs*0.0155,okL=yrs>=15,lao=okL?Math.max(A,B):0;
@@ -1224,19 +1246,28 @@ function calcLao(p){
  const emp=M?te/M:0,sf=M?ts/M:0,okR=N>=15,pm=i?bal*i/(1-Math.pow(1+i,-240)):bal/240,ret=p.lr>=0?pm:0;
  return{N,yrs,ins,A,B,okL,lao,bal,emp,sf,okR,pm,total:lao+(okR?pm:0),retSal:p.sal*Math.pow(1+p.sg/100,N)}}
 function calcGap(p){
- const N=Math.max(0,p.ret-p.age),wr=Math.max(p.wr,0.1)/100,expRet=p.exp*Math.pow(1+p.inf/100,N),need=expRet/wr,penEq=p.pen*12/10000/wr,indNeed=Math.max(0,need-penEq);
- const i=p.rr/100/12,n=N*12,g=i?Math.pow(1+i,n):1,fac=i?(g-1)/i:n,proj=p.asset*g+p.mon*fac,gap=indNeed-proj,extra=fac?Math.max(0,gap)/fac:0;
- const path=[];for(let y=0;y<=N;y++){const gy=i?Math.pow(1+i,y*12):1,fy=i?(gy-1)/i:y*12;path.push(p.asset*gy+p.mon*fy)}
- return{N,expRet,need,penEq,indNeed,proj,gap,extra,path}}
+ const N=Math.max(0,p.ret-p.age),wr=Math.max(p.wr,0.1)/100,expRet=p.exp*Math.pow(1+p.inf/100,N),need=expRet/wr,penEq=p.pen*12/10000/wr,ev=(p.ev||[]).length;
+ const i=p.rr/100/12,g12=i?Math.pow(1+i,12):1,f12=i?(g12-1)/i:12,n=N*12,fac=i?(Math.pow(1+i,n)-1)/i:n;
+ let b=p.asset;const inv=[b],E=[];for(let y=0;y<N;y++){const e=ev?evAt(p,p.age+y).t:0;E.push(e);b=(b-e)*g12+p.mon*f12;inv.push(b)}
+ let post=0;if(ev)for(let t=0;t<90;t++){const e=evAt(p,p.ret+t).t;if(e)post+=e/Math.pow(1+p.rr/100,t)}
+ const hs=(p.ev||[]).filter(e=>e.k=="house"&&e.as).map(e=>houseCalc(p,e)),eq=A=>hs.reduce((q,h)=>q+h.eq(A),0);
+ const path=inv.map((v,y)=>v+eq(p.age+y)),indNeed=Math.max(0,need-penEq)+post,projInv=inv[N],proj=path[N],gap=indNeed-proj,extra=fac?Math.max(0,gap)/fac:0;
+ return{N,expRet,need,penEq,indNeed,proj,projInv,gap,extra,path,inv,E,post,preTot:E.reduce((q,x)=>q+x,0),eqRet:hs.length?eq(p.ret):0}}
 function calcCoast(p){
- const N=Math.max(0,p.ret-p.age),target=p.exp/(Math.max(p.wr,0.1)/100),coast=target/Math.pow(1+p.rr/100,N),prog=coast?p.asset/coast*100:0,dist=Math.max(0,coast-p.asset),i=p.rr/100/12;
- let yrs=null;if(p.asset>=coast)yrs=0;else if(p.mon>0){const m=i?Math.log((coast*i+p.mon)/(p.asset*i+p.mon))/Math.log(1+i):(coast-p.asset)/p.mon;if(isFinite(m)&&m>=0&&m<=N*12)yrs=m/12}
- return{N,target,coast,prog,dist,yrs}}
+ const N=Math.max(0,p.ret-p.age),target=p.exp/(Math.max(p.wr,0.1)/100),i=p.rr/100/12;
+ if(!(p.ev||[]).length){const coast=target/Math.pow(1+p.rr/100,N),prog=coast?p.asset/coast*100:0,dist=Math.max(0,coast-p.asset);
+  let yrs=null;if(p.asset>=coast)yrs=0;else if(p.mon>0){const m=i?Math.log((coast*i+p.mon)/(p.asset*i+p.mon))/Math.log(1+i):(coast-p.asset)/p.mon;if(isFinite(m)&&m>=0&&m<=N*12)yrs=m/12}
+  return{N,target,coast,prog,dist,yrs,evPV:0}}
+ // 有大額支出：Coast 門檻 ＝ 退休目標（含退休後仍要付的支出）折現 ＋ 退休前各年支出折現
+ const g=calcGap(p),r=p.rr/100,needAt=y=>{let v=(target+g.post)/Math.pow(1+r,N-y);for(let j=y;j<N;j++)v+=g.E[j]/Math.pow(1+r,j-y);return v},coast=needAt(0),evPV=coast-target/Math.pow(1+r,N),prog=coast?p.asset/coast*100:0,dist=Math.max(0,coast-p.asset);
+ let yrs=null;for(let y=0;y<=N;y++){if(g.inv[y]>=needAt(y)){yrs=y;break}}if(yrs>0&&p.mon<=0)yrs=null;
+ return{N,target,coast,prog,dist,yrs,evPV}}
 let MCB=20260101,MCS=1;function rnd(){MCS=MCS+0x6D2B79F5|0;let t=Math.imul(MCS^MCS>>>15,1|MCS);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
 function gauss(){let u=0,v=0;while(!u)u=rnd();while(!v)v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
 function calcMc(p,sims){sims=sims||1000;MCS=MCB;const Y=Math.max(1,Math.round(p.mcYears)),mu=p.mcRet/100,sd=p.mcSd/100,inf=p.mcInf/100,paths=[];let ok=0;
+ const ea=(p.ev||[]).length?Array.from({length:Y},(_,t)=>evAt(p,p.ret+t).t):null;
  for(let s=0;s<sims;s++){let b=p.mcStart,dead=false;const row=[b];
-  for(let t=0;t<Y;t++){if(!dead){const w=p.mcWd*Math.pow(1+inf,t),r=mu+sd*gauss(),g=1+r>0?Math.pow(1+r,1/12):0;for(let m=0;m<12;m++){b=b*g-w/12;if(b<=0&&w>0){b=0;dead=true;break}}}row.push(dead?0:b)}
+  for(let t=0;t<Y;t++){if(!dead){const w=p.mcWd*Math.pow(1+inf,t)+(ea?ea[t]:0),r=mu+sd*gauss(),g=1+r>0?Math.pow(1+r,1/12):0;for(let m=0;m<12;m++){b=b*g-w/12;if(b<=0&&w>0){b=0;dead=true;break}}}row.push(dead?0:b)}
   paths.push(row);if(!dead)ok++}
  const q=(a,f)=>a[Math.min(a.length-1,Math.floor(a.length*f))],med=[],p10=[],p90=[];
  for(let t=0;t<=Y;t++){const col=paths.map(r=>r[t]).sort((a,b)=>a-b);p10.push(q(col,.1));med.push(q(col,.5));p90.push(q(col,.9))}
@@ -1254,7 +1285,7 @@ function planField(f){const p=D.plan,au=autoOn(p,f.k),val=f.k=="svcY"?Math.floor
 function planBody(L){let h="";for(let i=0;i<L.length;i++){const f=L[i];if(f.half&&L[i+1]&&L[i+1].half){h+=`<div class="f2" style="margin-top:10px;align-items:start">${planField(f)}${planField(L[i+1])}</div>`;i++}else h+=`<div style="margin-top:10px">${planField(f)}</div>`}return h}
 function planFields(t){return t=="lao"?planBody(PF.lao):planBody(PF.goal)+`<div class="aft2">進階設定（蒙地卡羅）</div>`+planBody(PF.adv)}
 function planTab(){return S.pt=="lao"?"lao":"goal"}
-function plRefresh(){const v=$("plv"),r=$("plres"),t=planTab();if(v)v.innerHTML=planVerdict();if(r)r.innerHTML=planRes(t)}
+function plRefresh(){const v=$("plv"),r=$("plres"),c=$("evc"),t=planTab();if(v)v.innerHTML=planVerdict();if(r)r.innerHTML=planRes(t);if(c)c.outerHTML=evCard(D.plan)}
 function syncSl(k){document.querySelectorAll('[data-sk="'+k+'"]').forEach(e=>{e.value=D.plan[k]});document.querySelectorAll('[data-sv="'+k+'"]').forEach(e=>{e.textContent=slTxt(k,D.plan[k])})}
 function planIn(el,user){const k=el.dataset.k;if(user&&AUTOK.includes(k)){(D.plan.auto=D.plan.auto||{})[k]=false;alOff(k)}if(k=="svcY"||k=="svcM"){const g=q=>{const e=document.querySelector(`[data-k="${q}"]`);return e&&e.value!==""?+e.value:0};D.plan.svc=Math.max(0,g("svcY"))+Math.min(11,Math.max(0,g("svcM")))/12}else D.plan[k]=el.value===""?0:+el.value;save();autoPlan(el);syncSl(k);plRefresh()}
 const SLU={ret:["歲",1],mon:["萬／月",.1],rr:["%",.5],exp:["萬／年",1]};
@@ -1269,6 +1300,50 @@ function plQuick(p){const AN={mon:"定期定額合計",rr:"你的投資實際年
  return`<div class="slr"><div class="tr"><small style="display:flex;align-items:center;gap:6px">${{ret:"退休年齡",mon:"每月投入",rr:"年化報酬",exp:"退休後年支出"}[k]}${at?`<button class="atg ${au?"on":""}" data-al="${k}" onclick="planAuto('${k}')" aria-label="切換自動帶入">${au?"自動":"手動"}</button>`:""}</small><b data-sv="${k}" class="slv" role="button" tabindex="0" onclick="slEdit(this)" title="點一下直接輸入">${slTxt(k,p[k])}</b></div><input type="range" data-sk="${k}" min="${min}" max="${Math.max(max,p[k])}" step="${SLU[k][1]}" value="${p[k]}" oninput="plSl(this)" aria-label="${k}">${nt?`<small class="s" data-an="${k}" style="display:block;margin:-2px 0 8px">${nt}</small>`:""}</div>`};
  const cur=SCN.findIndex(([,o])=>o.rr==p.rr&&o.wr==p.wr);
  return`<section class="card p"><div class="tr"><b>快速調整</b><small class="s">拖曳即時重算</small></div><div class="scn">${SCN.map(([n],i)=>`<button class="${cur==i?"on":""}" onclick="plPre(${i})">${n}</button>`).join("")}</div>${sl("ret",Math.min(p.ret,Math.max(p.age+1,40)),80)}${sl("mon",0,Math.max(10,Math.ceil(p.mon*2.5)))}${sl("rr",0,Math.max(12,Math.ceil(p.rr||0)))}${sl("exp",0,Math.max(200,Math.ceil(p.exp*2)))}<small class="s">「保守／一般／樂觀」會一併調整報酬與提領率（3%＋3.5%、5%＋4%、7%＋4.5%）。</small></section>`}
+// ── 未來大額支出卡片與編輯
+const EVI={house:["house","#6b8fd6"],kid:["baby","#df8a72"],one:["receipt","#c9a04a"]};
+function evSum(p,e){if(e.k=="house"){const h=houseCalc(p,e);return`${h.ba} 歲買・房價 ${e.price.toLocaleString("en-US")} 萬・頭期 ${e.dp}%・月付約 NT$${n0(h.pm*1e4)}・${e.yrs} 年${e.as?"・算進資產":""}`}
+ if(e.k=="kid")return`${e.ba<=p.age?"已出生，現在 "+(p.age-e.ba)+" 歲":"你 "+e.ba+" 歲時出生"}・${e.sch=="pri"?"私立":"公立"}・到 ${e.to==18?18:22} 歲・共約 ${wan(evTot(p,e))}`;
+ return`${Math.max(e.age,p.age)} 歲・${e.amt.toLocaleString("en-US")} 萬（今日幣值）`}
+function evCard(p){const L=p.ev||[],g=L.length?calcGap(p):null;
+ return`<section class="card" style="padding:0" id="evc"><div style="padding:12px 16px 4px"><b>未來大額支出</b><small class="s" style="display:block">${g?"退休前合計 "+wan(g.preTot)+(g.post?"・退休後折現 "+wan(g.post):""):"買房、養小孩等，會從預估資產扣除"}</small></div>`+
+ L.map(e=>`<button class="row" onclick="evEdit(${e.id})">${tl(...EVI[e.k])}<div class="m"><div>${esc(e.n)}</div><small>${evSum(p,e)}</small></div>${ic("chevron-right",18)}</button>`).join("")+
+ `<div class="evb"><button class="btn o" onclick="evNew('house')">${ic("plus",16)} 買房</button><button class="btn o" onclick="evNew('kid')">${ic("plus",16)} 小孩</button><button class="btn o" onclick="evNew('one')">${ic("plus",16)} 其他</button></div>`+
+ `<small class="s" style="display:block;padding:0 16px 12px">金額用今日幣值輸入，試算時依通膨換成當年金額。退休前的支出從累積資產扣除；退休後仍要付的（例如房貸、小孩學費）折現後加進退休需求。</small></section>`}
+function evNew(k){const p=D.plan;S.ev={k,id:0,n:{house:"買房",kid:"小孩",one:"其他支出"}[k],age:p.age+5,price:1500,dp:20,yrs:30,rate:2.2,as:false,ba:p.age+2,sch:"pub",to:22,act:true,amt:50};evPane()}
+function evEdit(id){const e=(D.plan.ev||[]).find(x=>x.id==id);if(!e)return;S.ev=JSON.parse(JSON.stringify(e));evPane()}
+function evGrab(){const e=S.ev,g=id=>{const x=$(id);return x?x.value:null},nm=(id,f)=>{const v=g(id);if(v!==null&&v!=="")e[f]=+v};
+ if($("ev_n"))e.n=$("ev_n").value.trim()||e.n;nm("ev_age","age");nm("ev_price","price");nm("ev_dp","dp");nm("ev_yrs","yrs");nm("ev_rate","rate");nm("ev_amt","amt");nm("ev_ba","ba");
+ if($("ev_as"))e.as=$("ev_as").checked;if($("ev_act"))e.act=$("ev_act").checked;
+ if($("kc0")){const c=[];for(let i=0;i<6;i++)c.push(+($("kc"+i).value)||0);const ref=KREF[e.sch=="pri"?"pri":"pub"];if(c.some((v,i)=>v!=ref[i]))e.cost=c;else delete e.cost}}
+function evSet(f,v){evGrab();S.ev[f]=v;if(f=="sch"&&!S.ev.cost)delete S.ev.cost;evPane()}
+function evRef(){evGrab();delete S.ev.cost;evPane()}
+function evPane(){const e=S.ev,p=D.plan,inp=(id,l,v,h)=>`<div style="margin-top:10px"><small style="font-size:13px;font-weight:600">${l}</small><input id="${id}" type="number" inputmode="decimal" step="any" value="${v}" oninput="evPrev()" style="margin:4px 0 2px">${h?`<small class="s">${h}</small>`:""}</div>`,
+ seg=(f,o)=>`<span class="seg2" role="group">${o.map(([v,l])=>`<button class="${e[f]==v?"on":""}" onclick="evSet('${f}',${JSON.stringify(v).replace(/"/g,"'")})">${l}</button>`).join("")}</span>`;
+ let h=`<div style="margin-top:6px"><small style="font-size:13px;font-weight:600">名稱</small><input id="ev_n" value="${esc(e.n)}" maxlength="20" style="margin:4px 0 2px"></div>`;
+ if(e.k=="house")h+=`<div class="f2" style="align-items:start">${inp("ev_age","幾歲買",e.age)}${inp("ev_price","房價（萬，今日幣值）",e.price)}</div><div class="f2" style="align-items:start">${inp("ev_dp","頭期款（%）",e.dp)}${inp("ev_yrs","貸款年數",e.yrs)}</div>${inp("ev_rate","房貸利率（%）",e.rate)}
+  <label class="tr" style="margin-top:12px;gap:8px;justify-content:flex-start;cursor:pointer"><input type="checkbox" id="ev_as" ${e.as?"checked":""} onchange="evPrev()" style="width:20px;height:20px;margin:0;flex:none"><span>房子算進退休資產</span></label><small class="s">預設不算：退休後通常不會賣房子來生活。勾選後以「房價依通膨成長 － 剩餘房貸」的淨值計入。</small>`;
+ else if(e.k=="kid"){const born=e.ba<=p.age,kc=kidCost(e);
+  h+=inp("ev_ba","小孩出生時你幾歲",e.ba,"已經出生的，填你現在的年齡減小孩的年齡。")+
+  `<div class="tr" style="margin-top:12px"><small style="font-size:13px;font-weight:600">學校</small>${seg("sch",[["pub","公立"],["pri","私立"]])}</div><div class="tr" style="margin-top:10px"><small style="font-size:13px;font-weight:600">算到</small>${seg("to",[[18,"18 歲"],[22,"大學畢業（22 歲）"]])}</div>`+
+  `<div style="margin-top:12px"><div class="tr"><small style="font-size:13px;font-weight:600">各階段每年支出（萬，今日幣值）</small>${e.cost?`<button class="atg" onclick="evRef()">恢復參考值</button>`:`<small class="s">參考值</small>`}</div>`+
+  KST.map((q,i)=>`<div class="tr" style="gap:8px;margin-top:6px"><span style="font-size:14px">${q[2]}</span><input id="kc${i}" type="number" inputmode="decimal" step="any" value="${kc[i]}" oninput="evPrev()" style="width:96px;flex:none;margin:0;text-align:right"></div>`).join("")+`</div>`+
+  (born?`<label class="tr" style="margin-top:12px;gap:8px;justify-content:flex-start;cursor:pointer"><input type="checkbox" id="ev_act" ${e.act!==false?"checked":""} onchange="evPrev()" style="width:20px;height:20px;margin:0;flex:none"><span>目前階段改用記帳的實際支出</span></label><small class="s" id="evact"></small>`:"")+
+  `<small class="s" style="display:block;margin-top:8px">參考值是依學費、托育行情與常見估算整理的概估，不是官方統計，可以直接改。每年依通膨再加 1% 成長；已自動扣除生育補助 10 萬、0–1 歲育兒津貼（第 1 胎每月 5,000、第 2 胎 6,000、第 3 胎起 7,000）。0–18 歲成長津貼尚未上路，暫不計入。</small>`}
+ else h+=`<div class="f2" style="align-items:start">${inp("ev_age","幾歲",e.age)}${inp("ev_amt","金額（萬，今日幣值）",e.amt)}</div>`;
+ h+=`<div id="evpv" style="margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:14px;line-height:1.7"></div><div class="f2" style="margin-top:14px">${e.id?`<button class="btn o exp" onclick="evDel()">刪除</button>`:`<button class="btn o" onclick="closeM()">取消</button>`}<button class="btn" onclick="evSave()">儲存</button></div>`;
+ pane((e.id?"編輯":"新增")+{house:"買房",kid:"小孩",one:"大額支出"}[e.k],h);evPrev()}
+function evPrev(){evGrab();const e=S.ev,p=D.plan,el=$("evpv");if(!el)return;const tp={...p,ev:[...(p.ev||[]).filter(x=>x.id!=e.id||!e.id),{...e,id:e.id||-1}]},te={...e,id:e.id||-1};let t="";
+ if(e.k=="house"){const h=houseCalc(p,e);t=`${h.ba} 歲時房價約 <b>${wan(h.pn)}</b>（含通膨）<br>頭期款 <b>${wan(h.down)}</b>・貸款 ${wan(h.loan)}<br>每月房貸約 <b>NT$${n0(h.pm*1e4)}</b>，繳到 ${h.ba+h.yrs-1} 歲${h.ba+h.yrs-1>=p.ret?"（退休後仍要繳）":""}`}
+ else if(e.k=="kid"){const rows=[];for(let A=Math.max(p.age,e.ba);A<e.ba+(e.to==18?18:22);A++){const x=evAt(tp,A).it.find(q=>q.id==te.id);rows.push([A,A-e.ba,x?x.v:0])}
+  const tot=rows.reduce((q,r)=>q+r[2],0),first=rows[0];t=`共約 <b>${wan(tot)}</b>（含通膨、已扣補助）<br>`+(first?`${first[0]} 歲那年（小孩 ${first[1]} 歲）約 ${wan(first[2])}`:"已超過設定的年齡")+(rows.length>1?`，最後一年約 ${wan(rows[rows.length-1][2])}`:"");
+  const a=$("evact");if(a){const k=kidAct();a.textContent=k?"近一年相關支出約 "+k.v+" 萬（分類："+k.cats.slice(0,4).join("、")+(k.cats.length>4?"…":"")+"）":"記帳裡還沒有子女相關分類的支出（例如分類名稱含「子女、育兒、學費、補習」），暫用參考值。"}}
+ else t=`到時約 <b>${wan(evTot(tp,te))}</b>（含通膨）`;
+ el.innerHTML=t}
+function evSave(){evGrab();const e=S.ev,p=D.plan;if(e.k=="house"&&!(e.price>0))return toast("請輸入房價");if(e.k=="one"&&!(e.amt>0))return toast("請輸入金額");if(e.k=="kid"&&!(e.ba>0))return toast("請輸入年齡");
+ if(e.k!="kid"&&!(e.age>0))return toast("請輸入年齡");p.ev=p.ev||[];if(e.id){const i=p.ev.findIndex(x=>x.id==e.id);if(i>=0)p.ev[i]=e}else{e.id=rid();p.ev.push(e)}
+ save();closeM();autoPlan();render();scrollTo(0,scrollY)}
+function evDel(){const e=S.ev;if(!confirm("要刪除「"+e.n+"」嗎？"))return;D.plan.ev=(D.plan.ev||[]).filter(x=>x.id!=e.id);save();closeM();autoPlan();render();scrollTo(0,scrollY)}
 function plTog(b,t){S.pin=S.pin||{};const o=!b.classList.contains("o");S.pin[t]=o;b.classList.toggle("o",o);b.nextElementSibling.classList.toggle("o",o)}
 const AUTOK=["exp","asset","mon","pen","mcStart","mcWd","inf","mcInf","rr"];
 const autoOn=(p,k)=>(p.auto||{})[k]!==false;
@@ -1276,7 +1351,7 @@ function rrSrc(){const L=D.accs.filter(a=>a.st=="on"&&(a.hold||[]).length),T=[];
 function alOff(k){document.querySelectorAll('[data-al="'+k+'"]').forEach(b=>{b.textContent="手動";b.classList.remove("on")});const n=document.querySelector('[data-an="'+k+'"]');if(n)n.textContent="手動設定中，按「手動」可改回自動"}
 function autoVal(k,p){let v;if(k=="inf"||k=="mcInf")return D.cpi?D.cpi.v:undefined;
  if(k=="exp")v=myAnnualExp();else if(k=="asset")v=myAssets();else if(k=="mon")v=myDca();else if(k=="pen")v=Math.round(calcLao(p).total);else if(k=="rr"){const x=groupXirr(D.accs.filter(a=>a.st=="on"&&(a.hold||[]).length));v=x&&!x.short?Math.round(Math.max(0,x.r*100)*10)/10:undefined}
- else if(k=="mcStart")v=Math.round(calcGap(p).proj*10)/10;else if(k=="mcWd"){const g=calcGap(p);v=Math.round(Math.max(0,g.expRet-p.pen*12/10000)*10)/10}
+ else if(k=="mcStart")v=Math.round(Math.max(0,calcGap(p).projInv)*10)/10;else if(k=="mcWd"){const g=calcGap(p);v=Math.round(Math.max(0,g.expRet-p.pen*12/10000)*10)/10}
  return v}
 function autoPlan(skipEl){const p=D.plan;p.auto=p.auto||{};let ch=false;
  AUTOK.forEach(k=>{if(!autoOn(p,k))return;let v;try{v=autoVal(k,p)}catch(e){return}
@@ -1300,15 +1375,15 @@ function resLao(p){const c=calcLao(p);
 function resGap(p,nh){const g=calcGap(p),ok=g.gap<=0,ages=g.path.map((_,y)=>p.age+y);
  const head=ok?bigCard("退休金缺口（個人投資部分）","✓ 目前規劃已可達標","預估累積比需求多 "+wan(-g.gap),"ok"):bigCard("退休金缺口（個人投資部分）","還差 "+wan(g.gap),"每月需再多投入約 "+g.extra.toFixed(2)+" 萬（NT$"+n0(g.extra*10000)+"）才能補上","bad");
  const chart=chartX({labels:ages.map(a=>a+"歲"),series:[{k:"proj",name:"預估累積（萬）",c:"#6b8fd6",d:g.path.map(v=>Math.round(v*10)/10),t:"area"},{k:"need",name:"需累積到（萬）",c:"#cc6468",d:g.path.map(()=>Math.round(g.indNeed*10)/10),t:"line"}],sel:g.path.length-1,
-  ro:i=>`<b style="font-size:15px">${ages[i]} 歲</b><span><small>預估累積</small> <b>${wan(g.path[i])}</b></span><span><small>需累積到</small> <b class="exp">${wan(g.indNeed)}</b></span><span><small>達成率</small> <b>${g.indNeed?Math.round(g.path[i]/g.indNeed*100):100}%</b></span>`});
- return(nh?"":head)+tblCard("試算明細",[rw("退休時年支出（含通膨）",wan(g.expRet)),rw("退休總需求（÷ 提領率 "+p.wr+"%）",wan(g.need),"",1),rw("－ 勞保勞退年領等值資產",wan(g.penEq),"",1),rw("個人投資需累積到",wan(g.indNeed),"b",1),rw("個人投資預估累積",wan(g.proj),"b",1)])+
+  ro:i=>`<b style="font-size:15px">${ages[i]} 歲</b><span><small>預估累積</small> <b>${wan(g.path[i])}</b></span><span><small>需累積到</small> <b class="exp">${wan(g.indNeed)}</b></span><span><small>達成率</small> <b>${g.indNeed?Math.round(g.path[i]/g.indNeed*100):100}%</b></span>${g.E[i]>0?`<span><small>當年大額支出</small> <b class="exp">${wan(g.E[i])}</b></span>`:""}`});
+ return(nh?"":head)+tblCard("試算明細",[rw("退休時年支出（含通膨）",wan(g.expRet)),rw("退休總需求（÷ 提領率 "+p.wr+"%）",wan(g.need),"",1),rw("－ 勞保勞退年領等值資產",wan(g.penEq),"",1),...(g.post?[rw("＋ 退休後大額支出（折現）",wan(g.post),"",1)]:[]),rw("個人投資需累積到",wan(g.indNeed),"b",1),...(g.preTot?[rw("退休前大額支出（已扣除）",wan(g.preTot),"",1)]:[]),...(g.eqRet?[rw("＋ 房屋淨值",wan(g.eqRet),"",1)]:[]),rw("個人投資預估累積",wan(g.proj),"b",1)])+
  `<section class="card p" style="margin-top:12px"><b>預估退休資產</b><small class="s" style="display:block;margin:2px 0 6px">單位：萬元；藍色是預估累積，紅線是需要累積到的金額。點圖可看每一年。</small>${chart}</section>`+
  `<section class="card p"><b>計算邏輯</b><small class="s" style="display:block;margin-top:6px;line-height:1.7">・退休總需求 ＝ 年支出 ×（1＋通膨）^年數 ÷ 提領率<br>・勞保勞退等值 ＝ 月領金額 × 12 ÷ 提領率（概念上可抵多少資產）<br>・個人投資累積 ＝ 現值複利 ＋ 每月投入的年金終值（月複利）<br>・缺口 ＝ 需累積 － 預估累積</small></section>`}
 function resCoast(p){const c=calcCoast(p),pr=Math.min(100,c.prog);
  let note;if(c.yrs===0)note="你的資產已達 Coast FIRE 門檻：就算現在停止投入，也能靠複利在退休年齡達到目標。";
  else if(c.yrs==null)note=(p.mon>0?"以目前每月投入，退休前仍無法達到 Coast FIRE。":"沒有填每月投入，無法估算多久能達到。");
  else note="每月投入 "+p.mon+" 萬，約 "+c.yrs.toFixed(1)+" 年後可達到 Coast FIRE（約 "+Math.round(p.age+c.yrs)+" 歲）。屆時可選擇停止投入，讓資產自然複利成長。";
- return bigCard("Coast FIRE 數字（今日起不再投入亦可達標）",wan(c.coast),"退休目標 "+wan(c.target)+" ÷ (1＋"+p.rr+"%)^"+c.N+" 年")+
+ return bigCard("Coast FIRE 數字（今日起不再投入亦可達標）",wan(c.coast),"退休目標 "+wan(c.target)+" ÷ (1＋"+p.rr+"%)^"+c.N+" 年"+(c.evPV?"，另加未來大額支出折現 "+wan(c.evPV):""))+
  `<section class="card p"><div class="tr"><b>進度</b><b>${c.prog.toFixed(1)}%</b></div><div class="pb" style="height:10px;border-radius:5px;margin:8px 0 0"><i style="width:${pr}%;min-width:0;background:var(--pri);border-radius:5px;padding:0"></i></div></section>`+
  `<div class="kpis" style="grid-template-columns:1fr 1fr;padding:0 16px 12px"><div class="kp1"><small>目前資產</small><b>${wan(p.asset)}</b></div><div class="kp1"><small>距離 Coast FIRE</small><b>${wan(c.dist)}</b></div></div>`+
  `<section class="card p"><b>依目前每月投入試算</b><small class="s" style="display:block;margin-top:4px">${note}</small></section><small class="s" style="display:block;margin:4px 16px 12px">Coast FIRE 數字 ＝ 退休所需資產 ÷ (1＋年化報酬率)^剩餘年數；退休所需資產 ＝ 年支出 ÷ 提領率。</small>`}
@@ -1328,7 +1403,7 @@ const PINTRO={lao:"退休後每月能領多少，來自兩個制度：勞保老�
 const PABOUT={lao:"<b>勞保月退公式</b>：A 式 ＝ 平均月投保薪資 × 年資 × 0.775% ＋ 3,000；B 式 ＝ 平均月投保薪資 × 年資 × 1.55%，實際領取兩式中較高者，且需年資滿 15 年才能領月退。<br><b>勞退新制</b>：雇主強制提繳 6%，勞工可自願提繳 0–6%。退休時年資滿 15 年可選月領（以 20 年年金化試算），否則一次領。<br>薪資成長與帳戶報酬都以月複利計算。",goal:"<b>退休缺口</b>：退休總需求 ＝ 年支出 ×（1＋通膨）^年數 ÷ 提領率；勞保勞退等值 ＝ 月領 × 12 ÷ 提領率；個人投資累積 ＝ 現值複利 ＋ 每月投入的年金終值；缺口 ＝ 需累積 － 預估累積。<br><b>Coast FIRE</b>：門檻 ＝ 退休所需資產 ÷ (1＋年化報酬)^剩餘年數。達到之後可以停止為退休額外投入，但日常生活仍需收入。<br><b>蒙地卡羅</b>：假設每年報酬服從常態分布且彼此獨立，提領在每月月底進行；真實市場有肥尾與報酬順序風險，結果只是機率分布的參考。報酬與通膨使用上方的假設，起始資產與年提領金額預設自動帶入。<br>帶有「自動」標籤的欄位會從你的記帳資料帶入；直接修改數字會改為手動。"};
 function pgPlan_(){autoPlan();const t=planTab(),tabs=[["goal","退休目標"],["lao","退休金（勞保勞退）"]],open=S.pin&&S.pin[t]!=null?S.pin[t]:t=="lao";
  return pbar("資產預測")+`<div class="sg">${tabs.map(([k,l])=>`<button class="${t==k?"on":""}" onclick="S.fx='nu@b';S.pt='${k}';render();scrollTo(0,0)">${l}</button>`).join("")}</div><!--fx:b-->`+
- `<div style="padding:0 20px 10px;color:var(--sub);font-size:14px;line-height:1.6">${PINTRO[t]}</div><div id="plv">${planVerdict()}</div>${t=="goal"?plQuick(D.plan):""}<div id="plres">${planRes(t)}</div>`+
+ `<div style="padding:0 20px 10px;color:var(--sub);font-size:14px;line-height:1.6">${PINTRO[t]}</div><div id="plv">${planVerdict()}</div>${t=="goal"?plQuick(D.plan)+evCard(D.plan):""}<div id="plres">${planRes(t)}</div>`+
  `<section class="card" style="padding:0"><button class="dsum ${open?"o":""}" onclick="plTog(this,'${t}')"><span>我的基本資料</span><span class="cv">${ic("chevron-down",18)}</span></button><div class="xw ${open?"o":""}"><div class="xi"><div style="padding:0 16px 16px">${planFields(t)}</div></div></div></section>`+
  `<section class="card" style="padding:0"><button class="dsum" onclick="dtT(this)"><span>計算說明</span><span class="cv">${ic("chevron-down",18)}</span></button><div class="xw"><div class="xi"><small class="s" style="display:block;padding:0 16px 14px;line-height:1.7">${PABOUT[t]}<br>所有數字僅為數學模型，不構成退休規劃或投資建議。</small></div></div></section>`}
 function lvl(){return($("pkv")&&$("pkv").style.display!="none"?1:0)+($("md")&&$("md").classList.contains("show")?1:0)+(S.page?1:0)+(S.tab!="book"?1:0)}
