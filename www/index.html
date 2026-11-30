@@ -293,7 +293,7 @@ const rid=()=>Date.now()+Math.floor(Math.random()*1e6);
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 let D=null,S={tab:"book",led:"總資產",ym:today().slice(0,7),ct:"exp",sub:"cat",edit:null,f:{},fl:{},rot:0};
 try{D=JSON.parse(localStorage.getItem("mp2"))}catch(e){}
-const APP_VER="2026.11.30i";
+const APP_VER="2026.11.30j";
 // 線上更新（僅 App 版）：從 GitHub 讀最新的頁面，有變動就存起來，重新開啟後套用
 const OTA_URL="https://raw.githubusercontent.com/cxzzsf0896753245657-hue/money-app-for-my/main/www/index.html";
 const isApp=()=>!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
@@ -1169,7 +1169,7 @@ async function refPx(){toast("更新股價中…");const r=await updPrices(true)
 async function updCpi(){if(D.cpiDate==today())return;
  for(const u of ["prices.json",D.pxUrl].filter(Boolean)){try{const r=await fetch(u+(u.includes("?")?"&":"?")+"_="+Date.now(),{cache:"no-store"});if(!r.ok)continue;const j=await r.json();if(j.cpi&&isFinite(j.cpi.v)){D.cpi=j.cpi;D.cpiDate=today();save();return}}catch(e){}}}
 const YHD={headers:{"User-Agent":"Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36",Accept:"application/json"}};
-async function yq(ys,rg){let last="";for(const h of["query1","query2"]){try{const r=await fetch("https://"+h+".finance.yahoo.com/v8/finance/chart/"+encodeURIComponent(ys)+"?range="+rg+"&interval=1d",YHD);if(!r.ok){last="HTTP "+r.status;continue}const j=await r.json();if(j.chart&&j.chart.result&&j.chart.result[0])return j;last=(j.chart&&j.chart.error&&j.chart.error.description)||"沒有資料"}catch(e){last=String((e&&e.message)||e)}}throw new Error(last)}
+async function yq(ys,rg,ev){let last="";for(const h of["query1","query2"]){try{const r=await fetch("https://"+h+".finance.yahoo.com/v8/finance/chart/"+encodeURIComponent(ys)+"?range="+rg+"&interval=1d"+(ev?"&events="+ev:""),YHD);if(!r.ok){last="HTTP "+r.status;continue}const j=await r.json();if(j.chart&&j.chart.result&&j.chart.result[0])return j;last=(j.chart&&j.chart.error&&j.chart.error.description)||"沒有資料"}catch(e){last=String((e&&e.message)||e)}}throw new Error(last)}
 async function updPrices(force){
  const hs=D.accs.flatMap(a=>(a.hold||[]).filter(h=>h.mk!="man"));hs.forEach(h=>{h.sym=normSym(h.mk,h.sym)});const pendN=hs.filter(h=>h.pl&&h.pl.length).length;if(!hs.length)return"none";if(!force&&D.pxDate==today()&&!pendN)return"skip";
  const map={};let src=[];const errs=[];
@@ -1185,8 +1185,24 @@ async function updPrices(force){
  let ok=0;hs.forEach(h=>{const q=map[h.sym];if(q&&q.p>0){h.pv=q.pv!=null?q.pv:(h.p&&h.p!==q.p?h.p:h.pv);h.p=q.p;h.pd=q.d||today();addHist(h,h.pd,h.p);if(q.perf)h.perf=q.perf;if(q.div)h.dv=q.div;ok++;if(h.pend>0){h.sh=Math.round((h.sh+h.pend/h.p)*1e6)/1e6;h.cost=Math.round((h.cost+h.pend)*100)/100;h.pend=0}}});
  D.pxErr=hs.filter(h=>!(map[h.sym]&&map[h.sym].p>0)).map(h=>h.sym).length?errs.join("；")||"找不到報價":"";
  if(ok){D.pxDate=today();D.pxSrc=src.join("、")}uhRec();
+ // 不在 prices.json 的持股：App 自己向 Yahoo 抓近 5 年資料，算近 1／3／5 年報酬、配息與近半年收盤價；台股另取證交所除息預告。每檔每天最多抓一次。
+ let ich=0;const need=hs.filter(h=>["tw","us","sg"].includes(h.mk)&&!(map[h.sym]&&map[h.sym].perf)&&h.ifd!=today());
+ if(need.length){const ex=need.some(h=>h.mk=="tw")?await twEx():null,got={};
+  for(const h of need){const k=h.mk+":"+h.sym;try{if(!(k in got))got[k]=await yInfo(h);const r=got[k];const nx=h.mk=="tw"&&ex&&ex[h.sym];
+   if(r||nx){if(r&&r.perf)h.perf=r.perf;if((r&&r.dv)||nx)h.dv={...((r&&r.dv)||h.dv||{}),...(nx?{next:nx}:{})};h.ifd=today();ich=1}}catch(e){}}}
  const rs=resolveDca();if(D.hist)for(const k in D.hist){const H=D.hist[k],ds=Object.keys(H).sort();if(ds.length>260)ds.slice(0,ds.length-260).forEach(d=>delete H[d])}
- if(ok||rs)save();return ok||rs?"ok":"fail"}
+ if(ok||rs||ich)save();return ok||rs?"ok":"fail"}
+async function yInfo(h){const td=today(),dd=(a,b)=>Math.round((new Date(a+"T00:00Z")-new Date(b+"T00:00Z"))/864e5),C=h.mk=="tw"?[h.sym+".TW",h.sym+".TWO"]:[h.mk=="sg"&&!h.sym.includes(".")?h.sym+".SI":h.sym];
+ for(const y of C){let j;try{j=await yq(y,"5y","div")}catch(e){continue}const r=j.chart.result[0],off=(r.meta&&r.meta.gmtoffset)||0,ts=r.timestamp||[],cl=((r.indicators.quote||[])[0]||{}).close||[],ad=((r.indicators.adjclose||[])[0]||{}).adjclose||cl,
+  dO=t=>new Date((t+off)*1e3).toISOString().slice(0,10),rows=[];ts.forEach((t,i)=>{if(cl[i]>0&&ad[i]>0)rows.push([dO(t),cl[i],ad[i]])});if(!rows.length)continue;
+  rows.forEach(([d,c])=>{if(dd(td,d)<=190)addHist(h,d,Math.round(c*1e4)/1e4)});
+  const perf={},L=rows[rows.length-1];for(const n of[1,3,5]){const cut=addD(td,-Math.round(365.25*n)),f=rows.find(x=>x[0]>=cut);if(f&&dd(f[0],cut)<=10&&L[0]>f[0])perf[n]=Math.round((Math.pow(L[2]/f[2],1/n)-1)*1e4)/100}
+  const D0=Object.values((r.events||{}).dividends||{}).filter(v=>v.amount).map(v=>[dO(v.date),+v.amount]).sort((a,b)=>a[0]<b[0]?-1:1);let dv=null;
+  if(D0.length){const ttm=D0.filter(x=>dd(td,x[0])<=365).reduce((q,x)=>q+x[1],0),la=D0[D0.length-1];dv={last:{d:la[0],a:Math.round(la[1]*1e4)/1e4},ttm:Math.round(ttm*1e4)/1e4};if(L[1])dv.yld=Math.round(ttm/L[1]*1e4)/100;
+   const fut=D0.filter(x=>{const k=dd(td,x[0]);return k>=0&&k<=365}).map(x=>(+x[0].slice(0,4)+1)+x[0].slice(4).replace("-02-29","-02-28")).filter(d=>d>td).sort();if(fut.length)dv.next={d:fut[0],est:true}}
+  return{perf:Object.keys(perf).length?perf:null,dv}}
+ return null}
+async function twEx(){try{const j=await(await fetch("https://openapi.twse.com.tw/v1/exchangeReport/TWT48U_ALL")).json(),o={};(Array.isArray(j)?j:[]).forEach(x=>{const m=/^(\d{2,3})(\d{2})(\d{2})$/.exec(String(x.Date||"").trim());if(x.Code&&m&&String(x.Exdividend||"").includes("息")){const a=parseFloat(String(x.CashDividend||"").replace(/,/g,""));o[x.Code]={d:(+m[1]+1911)+"-"+m[2]+"-"+m[3],...(a>0?{a}:{}),est:false}}});return o}catch(e){return null}}
 function openSyms(){const L=[...new Set(D.accs.flatMap(a=>(a.hold||[]).filter(h=>h.mk!="man").map(h=>h.mk+":"+normSym(h.mk,h.sym))))].join("\n");
  pane("股價自動更新",`<small class="s" style="margin-bottom:8px">網頁版受瀏覽器限制，不一定能直接向股市網站抓價。建議用 GitHub Actions 每天抓一次，存成 prices.json 放在 index.html 旁邊，app 開啟時會自動讀取；台股另外會嘗試直接連證交所與櫃買中心（可能被瀏覽器擋下）。</small><b>symbols.txt 內容（複製到你的 repo）</b><textarea id="sy" readonly>${esc(L||"（還沒有台股、美股、新加坡股或基金持股）")}</textarea><button class="btn" onclick="$('sy').select();try{document.execCommand('copy');toast('已複製')}catch(x){}">複製</button><b style="display:block;margin-top:12px">股價檔網址（選填，手機 App 版用）</b><input id="pxu" placeholder="https://raw.githubusercontent.com/帳號/倉庫/main/prices.json" value="${esc(D.pxUrl||"")}" onchange="D.pxUrl=this.value.trim();save();toast('已儲存')"><small class="s" style="margin-top:4px">手機 App 版開啟時會讀取這個網址的 prices.json；台股、美股、新加坡股、基金也會直接連線抓價。設定步驟請看專案裡的 README。</small>`)}
 function pgRecDca(){const f=S.rf,mo=f.f=="month",hs=allHolds(),A=D.accs.filter(a=>a.st!="off"&&!HT.includes(a.t)||a.id==f.acc),cs='style="width:50%;text-align:right;border:0;background:transparent;margin:0;padding:0"';

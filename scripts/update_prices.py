@@ -156,6 +156,13 @@ def twt48u():
     return out
 
 
+# 主計總處公布的全年 CPI 年增率（%）。IMF 會擋 GitHub 的自動抓取，抓不到時用這裡最新一年的數字。
+# 每年 1 月主計總處公布前一年數字後，在這裡加一行即可。
+MANUAL_CPI = {
+    2025: 1.66,  # 114 年全年平均，主計總處 2026-01 公布
+}
+
+
 def cpi():
     """台灣通膨率（近一年平均）。IMF DataMapper 公開 API，數據來源是主計總處，只有年度值。
     取已經結束的最近一年（今年以前）的年平均 CPI 年增率。"""
@@ -234,19 +241,16 @@ def main():
         print("移除已不在 symbols.txt 的代號：", ", ".join(gone))
     prices = {k: v for k, v in prices.items() if k in keep_syms}
     out = {"updated": today, "prices": prices}
-    old_cpi = None
-    if os.path.exists(out_file):
-        try:
-            old_cpi = json.load(open(out_file, encoding="utf-8")).get("cpi")
-        except Exception:  # noqa: BLE001
-            old_cpi = None
+    y = max(MANUAL_CPI)
     try:
-        out["cpi"] = {**cpi(), "d": today}
+        c = cpi()
+        if c["y"] < y:  # IMF 還沒更新到最新年度時，用主計總處已公布的數字
+            raise ValueError(f"IMF 只到 {c['y']} 年")
+        out["cpi"] = {**c, "d": today}
         print("通膨率：", out["cpi"])
     except Exception as e:  # noqa: BLE001
-        print("通膨率抓取失敗，保留舊值：", e)
-        if old_cpi:
-            out["cpi"] = old_cpi
+        print(f"通膨率自動抓取失敗（{e}），改用主計總處 {y} 年全年 {MANUAL_CPI[y]}%")
+        out["cpi"] = {"v": MANUAL_CPI[y], "y": y, "src": "主計總處", "d": today}
     json.dump(out, open(out_file, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"完成：更新 {got}/{len(wants)} 檔")
     return 0
