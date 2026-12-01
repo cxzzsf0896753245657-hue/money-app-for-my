@@ -189,6 +189,8 @@ input[type=checkbox]{width:20px;height:20px;margin:0;flex:none;accent-color:var(
 .tcb{width:24px;height:24px;border-radius:7px;border:2px solid var(--sub);display:grid;place-items:center;color:#fff;flex:none}.tcb.on{background:var(--pri);border-color:var(--pri)}.tcb.mid{background:var(--soft);border-color:var(--pri);color:var(--pri)}
 .seg2{display:inline-flex;background:var(--line);border-radius:999px;padding:2px}.seg2 button{border:0;background:none;padding:4px 12px;border-radius:999px;font:inherit;font-size:13px;color:var(--sub);min-height:30px}.seg2 button.on{background:var(--card);color:var(--tx);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
 .evb{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:8px 16px 10px}.evb .btn{display:flex;align-items:center;justify-content:center;gap:4px;padding:10px 4px;font-size:14px}
+.swp{display:flex;justify-content:center;margin:6px 0 2px}.swp button{width:40px;height:40px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--pri);display:grid;place-items:center;cursor:pointer}.swp button:active{transform:rotate(180deg) scale(.94);transition:transform .2s}
+.swr{margin:-20px 0;position:relative;z-index:1}
 .cap2{padding:0 20px 6px;color:var(--sub);font-size:12px;display:flex;justify-content:space-between;align-items:center}
 .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 16px 12px}
 .kp1{background:var(--card);border-radius:16px;padding:10px;box-shadow:var(--sh);min-width:0}
@@ -293,7 +295,7 @@ const rid=()=>Date.now()+Math.floor(Math.random()*1e6);
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 let D=null,S={tab:"book",led:"總資產",ym:today().slice(0,7),ct:"exp",sub:"cat",edit:null,f:{},fl:{},rot:0};
 try{D=JSON.parse(localStorage.getItem("mp2"))}catch(e){}
-const APP_VER="2026.12.01b";
+const APP_VER="2026.12.02";
 // GitHub Actions 每天產生的股價檔（含新加坡股、基金、通膨率）。設定頁沒填網址時就讀這裡。
 const PX_URL="https://raw.githubusercontent.com/cxzzsf0896753245657-hue/money-app-for-my/main/prices.json";
 // 線上更新（僅 App 版）：從 GitHub 讀最新的頁面，有變動就存起來，重新開啟後套用
@@ -605,7 +607,7 @@ function pgRecF(){
  frow("circle-dollar-sign","#c9a04a","金額",(CN[cu]||cu)+"("+cu+")",`<input id="r1" type="number" inputmode="decimal" placeholder="請輸入金額" value="${f.amt||""}" ${cs}>`,"rcur")+
  (tr?"":frow("shapes","#df8a72","類別","",`<select id="r2" ${cs}>${co}</select>`)+frow("users","#6b8fd6","成員","",`<select id="r3" ${cs}>${opt(D.mems.map(m=>[m,m]),f.mem)}</select>`))+
  frow("credit-card","#6b8fd6","從帳戶","",`<select id="r4" onchange="rfCur()" ${cs}>${ao(f.acc)}</select>`)+
- (tr?frow("landmark","#4a9f85","到帳戶","",`<select id="r5" ${cs}>${ao(f.to)}</select>`):"")+
+ (tr?`<div class="swp swr"><button type="button" onclick="swapRf()" aria-label="互換轉出與轉入帳戶" title="互換">${ic("arrow-up-down",20)}</button></div>`+frow("landmark","#4a9f85","到帳戶","",`<select id="r5" ${cs}>${ao(f.to)}</select>`):"")+
  `</section><div style="padding:12px 16px 0;color:var(--sub);font-size:13px">週期</div><section class="card" style="padding:0;margin-top:4px">`+
  frow("repeat","#4fb3a5","週期","",`<select id="r6" onchange="$('ndr').style.display=this.value=='nday'?'':'none'" ${cs}>${opt(Object.entries(FL),f.f)}</select>`)+ndRow(f)+
  frow("calendar","#6b8fd6","開始日期","",`<input id="r7" type="date" value="${f.next}" ${cs}>`)+
@@ -644,6 +646,9 @@ function openAdd(id){
  if(t&&t.type!="trf"){const i=C[t.type].findIndex(p=>(t.cat||"").startsWith(p.n+"/"));if(i>=0)S.f.tab=i}
  S.kanim=true;sheet();$("md").classList.add("show")}
 function keep(){const f=S.f,g=id=>$(id);if(g("fa"))f.acc=+g("fa").value;if(g("fm"))f.mem=g("fm").value;if(g("fto"))f.to=+g("fto").value;if(g("fl"))f.led=g("fl").value;if(g("fd"))f.date=g("fd").value;if(g("fn"))f.note=g("fn").value;if(g("ftoa"))f.ta=g("ftoa").value}
+// 轉帳：互換轉出／轉入帳戶（換匯時一併互換兩邊金額）
+function swapTrf(){keep();const f=S.f;[f.acc,f.to]=[f.to,f.acc];if(f.fx){const a=f.amt;f.amt=f.ta||"";f.ta=a||""}sheet()}
+function swapRf(){const a=$("r4").value,b=$("r5").value;pickVal("r4",b);pickVal("r5",a)}
 function setType(v){keep();S.f.fx=v=="fx"?1:0;if(v=="fx")v="trf";S.f.type=v;if(v!="trf"){S.f.cat=(recList(v)[0]||{}).k;S.f.tab="rec"}sheet()}
 function pickCat(k){S.f.cat=k;document.querySelectorAll(".cg button").forEach(b=>b.classList.toggle("on",b.dataset.k==k))}
 function sheet(){
@@ -653,7 +658,7 @@ function sheet(){
  S.al=(ac.n||"")+"("+cu+")";
  const head=`<div style="background:var(--card);flex:none"><div class="ah" style="padding-bottom:6px">${ib("x","closeM()","關閉")}<div class="seg3" role="tablist">${[["exp","支出"],["inc","收入"],["trf","轉帳"],["fx","換匯"]].map(([k,l])=>{const on=k=="fx"?!!f.fx:k=="trf"?f.type=="trf"&&!f.fx:f.type==k;return`<button role="tab" aria-selected="${on}" class="${on?"on":""}" onclick="setType('${k}')">${l}</button>`}).join("")}</div>${S.edit?ib("trash-2","del()","刪除"):""}${ib("check","done()","儲存")}</div></div>`;
  let mid;
- if(tr)mid=`<div style="flex:1;overflow:auto;padding:16px"><small class="s">${f.fx?"換出帳戶（金額用下方鍵盤輸入）":"轉出帳戶"}</small><select id="fa" onchange="keep();sheet()">${accOpt(AL,f.acc,"",accFav(AL,"trf","acc"))}</select><small class="s" style="margin-top:12px">${f.fx?"換入帳戶":"轉入帳戶"}</small><select id="fto" onchange="keep();fxUp()">${accOpt(AL,f.to,"",accFav(AL,"trf","to"))}</select>${f.fx?`<small class="s" style="margin-top:12px">換入金額（<span id="ftc">${esc((D.accs.find(a=>a.id==f.to)||{}).cur||"")}</span>）</small><input id="ftoa" type="text" inputmode="decimal" autocomplete="off" placeholder="例如 3000" value="${esc(f.ta||"")}" oninput="this.value=this.value.replace(/[^0-9.]/g,'');keep();fxUp()"><div id="fxr" class="s" style="margin-top:10px;font-size:14px"></div>`:""}</div>`;
+ if(tr)mid=`<div style="flex:1;overflow:auto;padding:16px"><small class="s">${f.fx?"換出帳戶（金額用下方鍵盤輸入）":"轉出帳戶"}</small><select id="fa" onchange="keep();sheet()">${accOpt(AL,f.acc,"",accFav(AL,"trf","acc"))}</select><div class="swp"><button type="button" onclick="swapTrf()" aria-label="互換轉出與轉入帳戶" title="互換">${ic("arrow-up-down",20)}</button></div><small class="s">${f.fx?"換入帳戶":"轉入帳戶"}</small><select id="fto" onchange="keep();fxUp()">${accOpt(AL,f.to,"",accFav(AL,"trf","to"))}</select>${f.fx?`<small class="s" style="margin-top:12px">換入金額（<span id="ftc">${esc((D.accs.find(a=>a.id==f.to)||{}).cur||"")}</span>）</small><input id="ftoa" type="text" inputmode="decimal" autocomplete="off" placeholder="例如 3000" value="${esc(f.ta||"")}" oninput="this.value=this.value.replace(/[^0-9.]/g,'');keep();fxUp()"><div id="fxr" class="s" style="margin-top:10px;font-size:14px"></div>`:""}</div>`;
  else{
   const cs=C[f.type],tabI=f.tab=="rec"||!cs[f.tab]?"rec":f.tab,items=tabI=="rec"?recList(f.type):cs[tabI].s.map(x=>({k:cs[tabI].n+"/"+x[0],n:x[0],i:x[1],c:cs[tabI].c}));
   mid=`<div class="ctabs"><button class="${tabI=="rec"?"on":""}" onclick="keep();S.f.tab='rec';sheet()">${ic("sparkles",18)}推薦</button>${cs.map((p,i)=>`<button class="${tabI===i?"on":""}" onclick="keep();S.f.tab=${i};sheet()">${tl(p.i,p.c,28)}${esc(p.n)}</button>`).join("")}</div><div style="flex:1;overflow:auto">${tabI=="rec"&&!S.rh?`<div class="tip">${ic("sparkles",16)}<span>依最近半年的紀錄，推薦常用類別</span>${ib("x","S.rh=1;keep();sheet()","關閉提示")}</div>`:""}<div class="cg">${items.map(c=>`<button class="${f.cat==c.k?"on":""}" data-k="${esc(c.k)}" onclick="pickCat(this.dataset.k)">${tl(c.i,c.c,44)}${esc(c.n)}</button>`).join("")}</div></div>`}
