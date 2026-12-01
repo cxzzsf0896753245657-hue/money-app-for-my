@@ -293,7 +293,7 @@ const rid=()=>Date.now()+Math.floor(Math.random()*1e6);
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 let D=null,S={tab:"book",led:"總資產",ym:today().slice(0,7),ct:"exp",sub:"cat",edit:null,f:{},fl:{},rot:0};
 try{D=JSON.parse(localStorage.getItem("mp2"))}catch(e){}
-const APP_VER="2026.12.01";
+const APP_VER="2026.12.01b";
 // GitHub Actions 每天產生的股價檔（含新加坡股、基金、通膨率）。設定頁沒填網址時就讀這裡。
 const PX_URL="https://raw.githubusercontent.com/cxzzsf0896753245657-hue/money-app-for-my/main/prices.json";
 // 線上更新（僅 App 版）：從 GitHub 讀最新的頁面，有變動就存起來，重新開啟後套用
@@ -1162,6 +1162,7 @@ function holdCard(a){const H=a.hold||[],fc=a.cur&&a.cur!="TWD",N=v=>fc?sn(v)+f3(
  <div class="tr" style="margin-top:8px;align-items:flex-start"><small class="s">股價更新：${D.pxDate||"尚未更新"}${D.pxSrc?"（"+esc(D.pxSrc)+"）":""}</small><div style="display:flex;gap:4px"><button class="pill" style="margin:0" onclick="newRec('dca',${a.id})">定期定額</button><button class="pill" style="margin:0" onclick="openSyms()">代號清單</button></div></div></section>`}
 function editHold(aid,hid){const a=D.accs.find(x=>x.id==aid),h=hid?(a.hold||[]).find(x=>x.id==hid):null;
  form(h?"編輯持股":"新增持股",`<select id="v1" aria-label="市場">${opt([["tw","台股（TWD）"],["us","美股（USD）"],["sg","新加坡股（SGD）"],["fund","基金（鉅亨網代碼，自動更新淨值）"],["man","債券等（手動報價）"]],h?h.mk:(a.t=="股票"?"tw":a.t=="基金"?"fund":"man"))}</select><input id="v2" placeholder="代號，例如 2330、AAPL、D05；基金填鉅亨代碼如 A36004" value="${esc(h?h.sym:"")}"><input id="v3" placeholder="名稱（選填）" value="${esc(h?h.n||"":"")}"><input id="v4" type="number" inputmode="decimal" step="any" placeholder="持有股數／單位數" value="${h?h.sh:""}"><input id="v5" type="number" inputmode="decimal" step="any" placeholder="總成本（含手續費，以該市場幣別計）" value="${h?h.cost:""}"><input id="v6" type="number" inputmode="decimal" step="any" placeholder="現價（自動更新；手動報價請自行輸入）" value="${h&&h.p?h.p:""}"><small class="s" style="display:block;margin-top:8px">首次買入日（選填，用來算年化報酬）</small><input id="v7" type="date" max="${today()}" value="${h&&h.bd?h.bd:""}"><small class="s">自動更新股價支援台股、美股與新加坡股（新加坡代號直接填，例如 D05、Z74，加不加 .SI 都可以）；基金、債券請自己輸入最新淨值。</small>${h?`<button class="btn o exp" style="width:100%;margin-top:8px" onclick="delHold(${aid},${hid})">刪除持股</button>`:""}`,()=>{
+  if(gv("v1")!="sg"&&/\.SI$/i.test(gv("v2").trim())){toast("代號 .SI 結尾是新加坡股，請把市場選成「新加坡股（SGD）」，總成本以新幣填寫");return false}
   const sym=normSym(gv("v1"),gv("v2")),sh=+gv("v4"),cost=+gv("v5");if(!sym||!(sh>0)||!(cost>=0)||gv("v5")===""){toast("請填代號、股數與總成本");return false}
   const o={mk:gv("v1"),sym,n:gv("v3"),sh,cost,bd:gv("v7")||""};const pv=gv("v6");if(pv!=="")o.p=+pv;a.hold=a.hold||[];
   if(h)Object.assign(h,o);else a.hold.push({id:rid(),...o});
@@ -1172,7 +1173,12 @@ async function updCpi(){if(D.cpiDate==today())return;
  for(const u of ["prices.json",D.pxUrl||PX_URL].filter(Boolean)){try{const r=await fetch(u+(u.includes("?")?"&":"?")+"_="+Date.now(),{cache:"no-store"});if(!r.ok)continue;const j=await r.json();if(j.cpi&&isFinite(j.cpi.v)){D.cpi=j.cpi;D.cpiDate=today();save();return}}catch(e){}}}
 const YHD={headers:{"User-Agent":"Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36",Accept:"application/json"}};
 async function yq(ys,rg,ev){let last="";for(const h of["query1","query2"]){try{const r=await fetch("https://"+h+".finance.yahoo.com/v8/finance/chart/"+encodeURIComponent(ys)+"?range="+rg+"&interval=1d"+(ev?"&events="+ev:""),YHD);if(!r.ok){last="HTTP "+r.status;continue}const j=await r.json();if(j.chart&&j.chart.result&&j.chart.result[0])return j;last=(j.chart&&j.chart.error&&j.chart.error.description)||"沒有資料"}catch(e){last=String((e&&e.message)||e)}}throw new Error(last)}
+// 代號是 .SI 結尾、市場卻選成台股／美股的持股：改成新加坡股，並把成本與待買進金額依匯率換成新幣（需有新幣匯率才轉）
+function fixSgHold(){const sg=D.rates&&D.rates.SGD;if(!(sg>1))return 0;let n=0;D.accs.forEach(a=>(a.hold||[]).forEach(h=>{if((h.mk=="tw"||h.mk=="us")&&/\.SI$/i.test(h.sym||"")){
+ const f=rate(hcur(h))/rate("SGD"),ok=histKey(h),r2=v=>Math.round(v*f*100)/100;h.cost=r2(h.cost||0);if(h.pend)h.pend=r2(h.pend);(h.pl||[]).forEach(i=>{i.a=r2(i.a)});
+ h.mk="sg";h.sym=normSym("sg",h.sym);if(D.hist&&D.hist[ok]){D.hist[histKey(h)]=Object.assign(D.hist[histKey(h)]||{},D.hist[ok]);delete D.hist[ok]}delete h.p;delete h.pv;delete h.perf;delete h.dv;delete h.ifd;n++}}));if(n)D.sgFix=(D.sgFix||0)+n;return n}
 async function updPrices(force){
+ if(fixSgHold()){save();toast("已把 .SI 結尾的持股改成新加坡股，成本換算成新幣")}
  const hs=D.accs.flatMap(a=>(a.hold||[]).filter(h=>h.mk!="man"));hs.forEach(h=>{h.sym=normSym(h.mk,h.sym)});const pendN=hs.filter(h=>h.pl&&h.pl.length).length;if(!hs.length)return"none";if(!force&&D.pxDate==today()&&!pendN)return"skip";
  const map={};let src=[];const errs=[];
  for(const u of ["prices.json",D.pxUrl||PX_URL].filter(Boolean)){try{const r=await fetch(u+(u.includes("?")?"&":"?")+"_="+Date.now(),{cache:"no-store"});if(r.ok){const j=await r.json();Object.assign(map,j.prices||{});if(Object.keys(j.prices||{}).length)src.push("prices.json "+(j.updated||""))}}catch(e){}}
