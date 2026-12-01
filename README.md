@@ -40,7 +40,7 @@
    （Private repo 讀不到，需要改成 Public）。
 5. 債券等沒有公開報價的商品，請在 App 裡選「手動報價」自行輸入。
 
-APK 版另外會直接連證交所、Yahoo、鉅亨網抓價，不一定要設定網址。不在 `symbols.txt` 裡的股票，APK 版也會自己向 Yahoo 抓近 1／3／5 年報酬、配息與近半年收盤價（每檔每天一次），台股再加上證交所的除息預告；所以 `symbols.txt` 只需要放想讓網頁版也看得到的代號。
+APK 版沒填網址時，預設讀本專案的 `prices.json`（raw.githubusercontent.com）；另外也會直接連證交所、Yahoo、鉅亨網抓價。不在 `symbols.txt` 裡的股票，APK 版也會自己向 Yahoo 抓近 1／3／5 年報酬、配息與近半年收盤價（每檔每天一次），台股再加上證交所的除息預告；所以 `symbols.txt` 只需要放想讓網頁版也看得到的代號。
 
 通膨率：先試 IMF 公開資料（目前會擋 GitHub 的自動抓取），抓不到就用 `scripts/update_prices.py` 裡 `MANUAL_CPI` 的主計總處全年數字，每年 1 月公布後加一行即可。
 

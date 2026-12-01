@@ -293,7 +293,9 @@ const rid=()=>Date.now()+Math.floor(Math.random()*1e6);
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 let D=null,S={tab:"book",led:"總資產",ym:today().slice(0,7),ct:"exp",sub:"cat",edit:null,f:{},fl:{},rot:0};
 try{D=JSON.parse(localStorage.getItem("mp2"))}catch(e){}
-const APP_VER="2026.11.30j";
+const APP_VER="2026.12.01";
+// GitHub Actions 每天產生的股價檔（含新加坡股、基金、通膨率）。設定頁沒填網址時就讀這裡。
+const PX_URL="https://raw.githubusercontent.com/cxzzsf0896753245657-hue/money-app-for-my/main/prices.json";
 // 線上更新（僅 App 版）：從 GitHub 讀最新的頁面，有變動就存起來，重新開啟後套用
 const OTA_URL="https://raw.githubusercontent.com/cxzzsf0896753245657-hue/money-app-for-my/main/www/index.html";
 const isApp=()=>!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
@@ -1167,13 +1169,13 @@ function editHold(aid,hid){const a=D.accs.find(x=>x.id==aid),h=hid?(a.hold||[]).
 function delHold(aid,hid){const a=D.accs.find(x=>x.id==aid);a.hold=(a.hold||[]).filter(x=>x.id!=hid);D.rec=D.rec.filter(r=>!(r.dca&&r.to==aid&&r.hid==hid));save();closeM();render()}
 async function refPx(){toast("更新股價中…");const r=await updPrices(true);toast(r=="ok"&&!D.pxErr?"股價已更新":r=="ok"?"部分沒抓到："+D.pxErr:r=="none"?"沒有需要自動更新的持股":D.pxErr?"抓不到："+D.pxErr:"無法取得股價，請見「代號清單」的說明");render()}
 async function updCpi(){if(D.cpiDate==today())return;
- for(const u of ["prices.json",D.pxUrl].filter(Boolean)){try{const r=await fetch(u+(u.includes("?")?"&":"?")+"_="+Date.now(),{cache:"no-store"});if(!r.ok)continue;const j=await r.json();if(j.cpi&&isFinite(j.cpi.v)){D.cpi=j.cpi;D.cpiDate=today();save();return}}catch(e){}}}
+ for(const u of ["prices.json",D.pxUrl||PX_URL].filter(Boolean)){try{const r=await fetch(u+(u.includes("?")?"&":"?")+"_="+Date.now(),{cache:"no-store"});if(!r.ok)continue;const j=await r.json();if(j.cpi&&isFinite(j.cpi.v)){D.cpi=j.cpi;D.cpiDate=today();save();return}}catch(e){}}}
 const YHD={headers:{"User-Agent":"Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36",Accept:"application/json"}};
 async function yq(ys,rg,ev){let last="";for(const h of["query1","query2"]){try{const r=await fetch("https://"+h+".finance.yahoo.com/v8/finance/chart/"+encodeURIComponent(ys)+"?range="+rg+"&interval=1d"+(ev?"&events="+ev:""),YHD);if(!r.ok){last="HTTP "+r.status;continue}const j=await r.json();if(j.chart&&j.chart.result&&j.chart.result[0])return j;last=(j.chart&&j.chart.error&&j.chart.error.description)||"沒有資料"}catch(e){last=String((e&&e.message)||e)}}throw new Error(last)}
 async function updPrices(force){
  const hs=D.accs.flatMap(a=>(a.hold||[]).filter(h=>h.mk!="man"));hs.forEach(h=>{h.sym=normSym(h.mk,h.sym)});const pendN=hs.filter(h=>h.pl&&h.pl.length).length;if(!hs.length)return"none";if(!force&&D.pxDate==today()&&!pendN)return"skip";
  const map={};let src=[];const errs=[];
- for(const u of ["prices.json",D.pxUrl].filter(Boolean)){try{const r=await fetch(u+(u.includes("?")?"&":"?")+"_="+Date.now(),{cache:"no-store"});if(r.ok){const j=await r.json();Object.assign(map,j.prices||{});if(Object.keys(j.prices||{}).length)src.push("prices.json "+(j.updated||""))}}catch(e){}}
+ for(const u of ["prices.json",D.pxUrl||PX_URL].filter(Boolean)){try{const r=await fetch(u+(u.includes("?")?"&":"?")+"_="+Date.now(),{cache:"no-store"});if(r.ok){const j=await r.json();Object.assign(map,j.prices||{});if(Object.keys(j.prices||{}).length)src.push("prices.json "+(j.updated||""))}}catch(e){}}
  const miss=m=>hs.some(h=>h.mk==m&&!map[h.sym]),num=v=>parseFloat(String(v==null?"":v).replace(/,/g,""));
  if(miss("tw")){try{const j=await(await fetch("https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL")).json();j.forEach(x=>{const p=num(x.ClosingPrice),c=num(x.Change);if(p&&!map[x.Code])map[x.Code]={p,pv:isNaN(c)?undefined:p-c,d:today()}});src.push("證交所")}catch(e){}}
  if(miss("tw")){try{const j=await(await fetch("https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes")).json();j.forEach(x=>{const c=x.SecuritiesCompanyCode||x.Code,p=num(x.Close||x.ClosingPrice),g=num(x.Change);if(c&&p&&!map[c])map[c]={p,pv:isNaN(g)?undefined:p-g,d:today()}});src.push("櫃買中心")}catch(e){}}
@@ -1204,7 +1206,7 @@ async function yInfo(h){const td=today(),dd=(a,b)=>Math.round((new Date(a+"T00:0
  return null}
 async function twEx(){try{const j=await(await fetch("https://openapi.twse.com.tw/v1/exchangeReport/TWT48U_ALL")).json(),o={};(Array.isArray(j)?j:[]).forEach(x=>{const m=/^(\d{2,3})(\d{2})(\d{2})$/.exec(String(x.Date||"").trim());if(x.Code&&m&&String(x.Exdividend||"").includes("息")){const a=parseFloat(String(x.CashDividend||"").replace(/,/g,""));o[x.Code]={d:(+m[1]+1911)+"-"+m[2]+"-"+m[3],...(a>0?{a}:{}),est:false}}});return o}catch(e){return null}}
 function openSyms(){const L=[...new Set(D.accs.flatMap(a=>(a.hold||[]).filter(h=>h.mk!="man").map(h=>h.mk+":"+normSym(h.mk,h.sym))))].join("\n");
- pane("股價自動更新",`<small class="s" style="margin-bottom:8px">網頁版受瀏覽器限制，不一定能直接向股市網站抓價。建議用 GitHub Actions 每天抓一次，存成 prices.json 放在 index.html 旁邊，app 開啟時會自動讀取；台股另外會嘗試直接連證交所與櫃買中心（可能被瀏覽器擋下）。</small><b>symbols.txt 內容（複製到你的 repo）</b><textarea id="sy" readonly>${esc(L||"（還沒有台股、美股、新加坡股或基金持股）")}</textarea><button class="btn" onclick="$('sy').select();try{document.execCommand('copy');toast('已複製')}catch(x){}">複製</button><b style="display:block;margin-top:12px">股價檔網址（選填，手機 App 版用）</b><input id="pxu" placeholder="https://raw.githubusercontent.com/帳號/倉庫/main/prices.json" value="${esc(D.pxUrl||"")}" onchange="D.pxUrl=this.value.trim();save();toast('已儲存')"><small class="s" style="margin-top:4px">手機 App 版開啟時會讀取這個網址的 prices.json；台股、美股、新加坡股、基金也會直接連線抓價。設定步驟請看專案裡的 README。</small>`)}
+ pane("股價自動更新",`<small class="s" style="margin-bottom:8px">網頁版受瀏覽器限制，不一定能直接向股市網站抓價。建議用 GitHub Actions 每天抓一次，存成 prices.json 放在 index.html 旁邊，app 開啟時會自動讀取；台股另外會嘗試直接連證交所與櫃買中心（可能被瀏覽器擋下）。</small><b>symbols.txt 內容（複製到你的 repo）</b><textarea id="sy" readonly>${esc(L||"（還沒有台股、美股、新加坡股或基金持股）")}</textarea><button class="btn" onclick="$('sy').select();try{document.execCommand('copy');toast('已複製')}catch(x){}">複製</button><b style="display:block;margin-top:12px">股價檔網址（選填，手機 App 版用）</b><input id="pxu" placeholder="預設：本專案 GitHub 的 prices.json" value="${esc(D.pxUrl||"")}" onchange="D.pxUrl=this.value.trim();save();toast('已儲存')"><small class="s" style="margin-top:4px">手機 App 版開啟時會讀取這個網址的 prices.json；台股、美股、新加坡股、基金也會直接連線抓價。設定步驟請看專案裡的 README。</small>`)}
 function pgRecDca(){const f=S.rf,mo=f.f=="month",hs=allHolds(),A=D.accs.filter(a=>a.st!="off"&&!HT.includes(a.t)||a.id==f.acc),cs='style="width:50%;text-align:right;border:0;background:transparent;margin:0;padding:0"';
  const frow=(i,c,l,sb,ctl,id)=>`<label class="row" style="padding:8px 16px">${tl(i,c,40)}<div class="m"><div>${l}</div>${sb?`<small id="${id}">${sb}</small>`:""}</div>${ctl}</label>`,ac=D.accs.find(a=>a.id==f.acc)||{},cu=ac.cur||"TWD";
  return pbar("建立定期定額","chevron-left",ib("check","saveRec()","儲存"),"pgo('recs')")+`<div style="padding:8px 16px 0;font-size:20px;font-weight:700">計劃 <small style="font-weight:400;color:var(--sub);font-size:14px">定期定額</small></div><section class="card" style="padding:0;margin-top:8px">`+
@@ -1244,17 +1246,19 @@ let KAm={k:"",v:null};
 function kidAct(){const k=D.tx.length+"|"+today();if(KAm.k==k)return KAm.v;const t=today(),a=addD(t,-364),L=D.tx.filter(x=>x.type=="exp"&&!x.adj&&x.date>=a&&x.date<=t&&(x.cat||"").split("/")[0]==KCAT);let v=null;
  if(L.length){const first=L.reduce((m,x)=>x.date<m?x.date:m,t),days=Math.min(365,Math.max(90,daysBetween(first,t)));v={v:Math.round(L.reduce((q,x)=>q+val(x),0)/days*365/1000)/10,cats:[...new Set(L.map(x=>x.cat))]}}
  KAm={k,v};return v}
+// 共同支付：jt=1 時只算你負擔的 sh%（另一半或其他人付其餘）
+const evSh=e=>e.jt&&e.sh>=0&&e.sh<100?e.sh/100:1;
 const kidCost=e=>e.cost&&e.cost.length==6?e.cost:KREF[e.sch=="pri"?"pri":"pub"];
 function houseCalc(p,e){const inf=p.inf/100,ba=Math.max(Math.round(e.age),p.age),pn=e.price*Math.pow(1+inf,ba-p.age),down=pn*e.dp/100,loan=pn-down,i=e.rate/100/12,n=Math.max(0,Math.round(e.yrs*12)),pm=!n?0:i?loan*i/(1-Math.pow(1+i,-n)):loan/n;
  return{ba,pn,down,loan,pm,pay:pm*12,yrs:Math.round(e.yrs),eq:A=>{if(A<ba)return 0;const k=Math.min(n,(A-ba+1)*12),bal=!n?0:i?loan*Math.pow(1+i,k)-pm*(Math.pow(1+i,k)-1)/i:loan-pm*k;return pn*Math.pow(1+inf,A-ba)-Math.max(0,bal)}}}
 function evAt(p,A){const ev=p.ev||[];if(!ev.length)return{t:0,it:[]};const inf=p.inf/100,y=A-p.age,it=[],kids=ev.filter(e=>e.k=="kid").sort((a,b)=>a.ba-b.ba||a.id-b.id),nb=kids.filter(k=>k.ba<=p.age).length;let act;
- ev.forEach(e=>{let v=0;
+ ev.forEach(e=>{let v=0,own=0;
   if(e.k=="one"){if(A==Math.max(Math.round(e.age),p.age))v=e.amt*Math.pow(1+inf,y)}
   else if(e.k=="house"){const h=houseCalc(p,e);if(A>=h.ba&&A<h.ba+h.yrs)v+=h.pay;if(A==h.ba)v+=h.down}
   else if(e.k=="kid"){const c=A-e.ba,end=e.to==18?18:22;if(c>=0&&c<end){const st=KST.findIndex(q=>c>=q[0]&&c<q[1]);let base=kidCost(e)[st];
-   if(e.act!==false&&e.ba<=p.age){if(act===undefined)act=kidAct();const cs=p.age-e.ba;if(act&&act.v>0&&KST.findIndex(q=>cs>=q[0]&&cs<q[1])==st)base=act.v/nb}
+   if(e.act!==false&&e.ba<=p.age){if(act===undefined)act=kidAct();const cs=p.age-e.ba;if(act&&act.v>0&&KST.findIndex(q=>cs>=q[0]&&cs<q[1])==st){base=act.v/nb;own=1}}
    v=base*Math.pow(1+inf+KEDU,y);if(c==0&&e.ba>=p.age)v-=KBIRTH;if(c<2)v-=KALW[Math.min(2,kids.indexOf(e))];v=Math.max(0,v)}}
-  if(v>0)it.push({id:e.id,n:e.n,k:e.k,v})});return{t:it.reduce((q,x)=>q+x.v,0),it}}
+  if(v>0){const all=v;if(!own)v*=evSh(e);it.push({id:e.id,n:e.n,k:e.k,v,all})}});return{t:it.reduce((q,x)=>q+x.v,0),it}}
 function evTot(p,e){let t=0;for(let A=p.age;A<p.age+90;A++){const x=evAt(p,A).it.find(q=>q.id==e.id);if(x)t+=x.v}return t}
 const wan=v=>(Math.round(v*10)/10).toLocaleString("en-US",{maximumFractionDigits:1})+" 萬";
 function calcLao(p){
@@ -1268,7 +1272,7 @@ function calcGap(p){
  const i=p.rr/100/12,g12=i?Math.pow(1+i,12):1,f12=i?(g12-1)/i:12,n=N*12,fac=i?(Math.pow(1+i,n)-1)/i:n;
  let b=p.asset;const inv=[b],E=[];for(let y=0;y<N;y++){const e=ev?evAt(p,p.age+y).t:0;E.push(e);b=(b-e)*g12+p.mon*f12;inv.push(b)}
  let post=0;if(ev)for(let t=0;t<90;t++){const e=evAt(p,p.ret+t).t;if(e)post+=e/Math.pow(1+p.rr/100,t)}
- const hs=(p.ev||[]).filter(e=>e.k=="house"&&e.as).map(e=>houseCalc(p,e)),eq=A=>hs.reduce((q,h)=>q+h.eq(A),0);
+ const hs=(p.ev||[]).filter(e=>e.k=="house"&&e.as).map(e=>({h:houseCalc(p,e),f:evSh(e)})),eq=A=>hs.reduce((q,x)=>q+x.h.eq(A)*x.f,0);
  const path=inv.map((v,y)=>v+eq(p.age+y)),indNeed=Math.max(0,need-penEq)+post,projInv=inv[N],proj=path[N],gap=indNeed-proj,extra=fac?Math.max(0,gap)/fac:0;
  return{N,expRet,need,penEq,indNeed,proj,projInv,gap,extra,path,inv,E,post,preTot:E.reduce((q,x)=>q+x,0),eqRet:hs.length?eq(p.ret):0}}
 function calcCoast(p){
@@ -1320,9 +1324,10 @@ function plQuick(p){const AN={mon:"定期定額合計",rr:"你的投資實際年
  return`<section class="card p"><div class="tr"><b>快速調整</b><small class="s">拖曳即時重算</small></div><div class="scn">${SCN.map(([n],i)=>`<button class="${cur==i?"on":""}" onclick="plPre(${i})">${n}</button>`).join("")}</div>${sl("ret",Math.min(p.ret,Math.max(p.age+1,40)),80)}${sl("mon",0,Math.max(10,Math.ceil(p.mon*2.5)))}${sl("rr",0,Math.max(12,Math.ceil(p.rr||0)))}${sl("exp",0,Math.max(200,Math.ceil(p.exp*2)))}<small class="s">「保守／一般／樂觀」會一併調整報酬與提領率（3%＋3.5%、5%＋4%、7%＋4.5%）。</small></section>`}
 // ── 未來大額支出卡片與編輯
 const EVI={house:["house","#6b8fd6"],kid:["baby","#df8a72"],one:["receipt","#c9a04a"]};
-function evSum(p,e){if(e.k=="house"){const h=houseCalc(p,e);return`${h.ba} 歲買・房價 ${e.price.toLocaleString("en-US")} 萬・頭期 ${e.dp}%・月付約 NT$${n0(h.pm*1e4)}・${e.yrs} 年${e.as?"・算進資產":""}`}
- if(e.k=="kid")return`${e.ba<=p.age?"已出生，現在 "+(p.age-e.ba)+" 歲":"你 "+e.ba+" 歲時出生"}・${e.sch=="pri"?"私立":"公立"}・到 ${e.to==18?18:22} 歲・共約 ${wan(evTot(p,e))}`;
- return`${Math.max(e.age,p.age)} 歲・${e.amt.toLocaleString("en-US")} 萬（今日幣值）`}
+function evSum(p,e){if(e.k=="house"){const h=houseCalc(p,e);return`${h.ba} 歲買・房價 ${e.price.toLocaleString("en-US")} 萬・頭期 ${e.dp}%・月付約 NT$${n0(h.pm*1e4)}・${e.yrs} 年${e.as?"・算進資產":""}${evShTxt(e)}`}
+ if(e.k=="kid")return`${e.ba<=p.age?"已出生，現在 "+(p.age-e.ba)+" 歲":"你 "+e.ba+" 歲時出生"}・${e.sch=="pri"?"私立":"公立"}・到 ${e.to==18?18:22} 歲・${e.jt?"我負擔約":"共約"} ${wan(evTot(p,e))}${evShTxt(e)}`;
+ return`${Math.max(e.age,p.age)} 歲・${e.amt.toLocaleString("en-US")} 萬（今日幣值）${evShTxt(e)}`}
+const evShTxt=e=>e.jt?`・共同支付，我負擔 ${e.sh}%`:"";
 function evCard(p){const L=p.ev||[],g=L.length?calcGap(p):null;
  return`<section class="card" style="padding:0" id="evc"><div style="padding:12px 16px 4px"><b>未來大額支出</b><small class="s" style="display:block">${g?"退休前合計 "+wan(g.preTot)+(g.post?"・退休後折現 "+wan(g.post):""):"買房、養小孩等，會從預估資產扣除"}</small></div>`+
  L.map(e=>`<button class="row" onclick="evEdit(${e.id})">${tl(...EVI[e.k])}<div class="m"><div>${esc(e.n)}</div><small>${evSum(p,e)}</small></div>${ic("chevron-right",18)}</button>`).join("")+
@@ -1331,10 +1336,10 @@ function evCard(p){const L=p.ev||[],g=L.length?calcGap(p):null;
 function evNew(k){const p=D.plan;S.ev={k,id:0,n:{house:"買房",kid:"小孩",one:"其他支出"}[k],age:p.age+5,price:1500,dp:20,yrs:30,rate:2.2,as:false,ba:p.age+2,sch:"pub",to:22,act:true,amt:50};evPane()}
 function evEdit(id){const e=(D.plan.ev||[]).find(x=>x.id==id);if(!e)return;S.ev=JSON.parse(JSON.stringify(e));evPane()}
 function evGrab(){const e=S.ev,g=id=>{const x=$(id);return x?x.value:null},nm=(id,f)=>{const v=g(id);if(v!==null&&v!=="")e[f]=+v};
- if($("ev_n"))e.n=$("ev_n").value.trim()||e.n;nm("ev_age","age");nm("ev_price","price");nm("ev_dp","dp");nm("ev_yrs","yrs");nm("ev_rate","rate");nm("ev_amt","amt");nm("ev_ba","ba");
+ if($("ev_n"))e.n=$("ev_n").value.trim()||e.n;nm("ev_age","age");nm("ev_price","price");nm("ev_dp","dp");nm("ev_yrs","yrs");nm("ev_rate","rate");nm("ev_amt","amt");nm("ev_ba","ba");nm("ev_sh","sh");if(e.sh!=null)e.sh=Math.min(100,Math.max(0,e.sh));
  if($("ev_as"))e.as=$("ev_as").checked;if($("ev_act"))e.act=$("ev_act").checked;
  if($("kc0")){const c=[];for(let i=0;i<6;i++)c.push(+($("kc"+i).value)||0);const ref=KREF[e.sch=="pri"?"pri":"pub"];if(c.some((v,i)=>v!=ref[i]))e.cost=c;else delete e.cost}}
-function evSet(f,v){evGrab();S.ev[f]=v;if(f=="sch"&&!S.ev.cost)delete S.ev.cost;evPane()}
+function evSet(f,v){evGrab();S.ev[f]=v;if(f=="jt"&&v&&S.ev.sh==null)S.ev.sh=50;if(f=="sch"&&!S.ev.cost)delete S.ev.cost;evPane()}
 function evRef(){evGrab();delete S.ev.cost;evPane()}
 function evPane(){const e=S.ev,p=D.plan,inp=(id,l,v,h)=>`<div style="margin-top:10px"><small style="font-size:13px;font-weight:600">${l}</small><input id="${id}" type="number" inputmode="decimal" step="any" value="${v}" oninput="evPrev()" style="margin:4px 0 2px">${h?`<small class="s">${h}</small>`:""}</div>`,
  seg=(f,o)=>`<span class="seg2" role="group">${o.map(([v,l])=>`<button class="${e[f]==v?"on":""}" onclick="evSet('${f}',${JSON.stringify(v).replace(/"/g,"'")})">${l}</button>`).join("")}</span>`;
@@ -1349,18 +1354,19 @@ function evPane(){const e=S.ev,p=D.plan,inp=(id,l,v,h)=>`<div style="margin-top:
   (born?`<label class="tr" style="margin-top:12px;gap:8px;justify-content:flex-start;cursor:pointer"><input type="checkbox" id="ev_act" ${e.act!==false?"checked":""} onchange="evPrev()" style="width:20px;height:20px;margin:0;flex:none"><span>目前階段改用記帳的實際支出</span></label><small class="s" id="evact"></small>${kidCatOk()?"":`<button class="btn o" style="width:100%;margin-top:8px" onclick="kidCatAdd()">建立「子女」分類</button>`}`:"")+
   `<small class="s" style="display:block;margin-top:8px">參考值是依學費、托育行情與常見估算整理的概估，不是官方統計，可以直接改。每年依通膨再加 1% 成長；已自動扣除生育補助 10 萬、0–1 歲育兒津貼（第 1 胎每月 5,000、第 2 胎 6,000、第 3 胎起 7,000）。0–18 歲成長津貼尚未上路，暫不計入。</small>`}
  else h+=`<div class="f2" style="align-items:start">${inp("ev_age","幾歲",e.age)}${inp("ev_amt","金額（萬，今日幣值）",e.amt)}</div>`;
+ h+=`<div class="tr" style="margin-top:14px"><small style="font-size:13px;font-weight:600">由誰支付</small>${seg("jt",[[0,"只有我"],[1,"共同支付"]])}</div>`+(e.jt?inp("ev_sh","我負擔的比例（%）",e.sh!=null?e.sh:50,"例如跟另一半各付一半就填 50。試算只扣你負擔的部分。"+(e.k=="kid"?"已出生的小孩改用記帳實際支出時，視為你記下的就是自己付的金額，不再乘比例。":e.k=="house"&&e.as?"房屋淨值也只算你的比例。":"")):"");
  h+=`<div id="evpv" style="margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:14px;line-height:1.7"></div><div class="f2" style="margin-top:14px">${e.id?`<button class="btn o exp" onclick="evDel()">刪除</button>`:`<button class="btn o" onclick="closeM()">取消</button>`}<button class="btn" onclick="evSave()">儲存</button></div>`;
  pane((e.id?"編輯":"新增")+{house:"買房",kid:"小孩",one:"大額支出"}[e.k],h);evPrev()}
 function evPrev(){evGrab();const e=S.ev,p=D.plan,el=$("evpv");if(!el)return;const tp={...p,ev:[...(p.ev||[]).filter(x=>x.id!=e.id||!e.id),{...e,id:e.id||-1}]},te={...e,id:e.id||-1};let t="";
- if(e.k=="house"){const h=houseCalc(p,e);t=`${h.ba} 歲時房價約 <b>${wan(h.pn)}</b>（含通膨）<br>頭期款 <b>${wan(h.down)}</b>・貸款 ${wan(h.loan)}<br>每月房貸約 <b>NT$${n0(h.pm*1e4)}</b>，繳到 ${h.ba+h.yrs-1} 歲${h.ba+h.yrs-1>=p.ret?"（退休後仍要繳）":""}`}
+ if(e.k=="house"){const h=houseCalc(p,e);t=`${h.ba} 歲時房價約 <b>${wan(h.pn)}</b>（含通膨）<br>頭期款 <b>${wan(h.down)}</b>・貸款 ${wan(h.loan)}<br>每月房貸約 <b>NT$${n0(h.pm*1e4)}</b>，繳到 ${h.ba+h.yrs-1} 歲${h.ba+h.yrs-1>=p.ret?"（退休後仍要繳）":""}${e.jt?`<br>你負擔 ${e.sh}%：頭期款 <b>${wan(h.down*evSh(e))}</b>、每月約 <b>NT$${n0(h.pm*1e4*evSh(e))}</b>`:""}`}
  else if(e.k=="kid"){const rows=[];for(let A=Math.max(p.age,e.ba);A<e.ba+(e.to==18?18:22);A++){const x=evAt(tp,A).it.find(q=>q.id==te.id);rows.push([A,A-e.ba,x?x.v:0])}
-  const tot=rows.reduce((q,r)=>q+r[2],0),first=rows[0];t=`共約 <b>${wan(tot)}</b>（含通膨、已扣補助）<br>`+(first?`${first[0]} 歲那年（小孩 ${first[1]} 歲）約 ${wan(first[2])}`:"已超過設定的年齡")+(rows.length>1?`，最後一年約 ${wan(rows[rows.length-1][2])}`:"");
+  const tot=rows.reduce((q,r)=>q+r[2],0),first=rows[0];t=`${e.jt?"你負擔約":"共約"} <b>${wan(tot)}</b>（含通膨、已扣補助${e.jt?"，總額的 "+e.sh+"%":""}）<br>`+(first?`${first[0]} 歲那年（小孩 ${first[1]} 歲）約 ${wan(first[2])}`:"已超過設定的年齡")+(rows.length>1?`，最後一年約 ${wan(rows[rows.length-1][2])}`:"");
   const a=$("evact");if(a){const k=kidAct();a.textContent=!kidCatOk()?"記帳裡還沒有「子女」分類，暫用參考值。建立後，請把小孩的吃飯、衣服、用品、醫療、學費等所有開銷都記在這個分類。":k?"「子女」分類近一年合計約 "+k.v+" 萬，會取代目前階段的整年合計（兩個以上已出生的小孩平均分）。小孩的吃飯、衣服等也要記在這個分類，才不會算少。":"「子女」分類近一年還沒有支出，暫用參考值。請把小孩的吃飯、衣服、用品、醫療、學費等所有開銷都記在這個分類。"}}
- else t=`到時約 <b>${wan(evTot(tp,te))}</b>（含通膨）`;
+ else t=e.jt?`你負擔約 <b>${wan(evTot(tp,te))}</b>（含通膨，總額的 ${e.sh}%）`:`到時約 <b>${wan(evTot(tp,te))}</b>（含通膨）`;
  el.innerHTML=t}
 function kidCatAdd(){if(!kidCatOk()){C.exp.push({n:KCAT,i:"baby",c:"#e0a458",s:[["飲食","utensils"],["衣物","shirt"],["用品","shopping-basket"],["醫療保險","stethoscope"],["教育","graduation-cap"],["其他","baby"]]});save()}evGrab();evPane();toast("已建立「子女」分類")}
 function evSave(){evGrab();const e=S.ev,p=D.plan;if(e.k=="house"&&!(e.price>0))return toast("請輸入房價");if(e.k=="one"&&!(e.amt>0))return toast("請輸入金額");if(e.k=="kid"&&!(e.ba>0))return toast("請輸入年齡");
- if(e.k!="kid"&&!(e.age>0))return toast("請輸入年齡");p.ev=p.ev||[];if(e.id){const i=p.ev.findIndex(x=>x.id==e.id);if(i>=0)p.ev[i]=e}else{e.id=rid();p.ev.push(e)}
+ if(e.k!="kid"&&!(e.age>0))return toast("請輸入年齡");if(e.jt&&!(e.sh>=0&&e.sh<=100))return toast("請輸入 0～100 的比例");p.ev=p.ev||[];if(e.id){const i=p.ev.findIndex(x=>x.id==e.id);if(i>=0)p.ev[i]=e}else{e.id=rid();p.ev.push(e)}
  save();closeM();autoPlan();render();scrollTo(0,scrollY)}
 function evDel(){const e=S.ev;if(!confirm("要刪除「"+e.n+"」嗎？"))return;D.plan.ev=(D.plan.ev||[]).filter(x=>x.id!=e.id);save();closeM();autoPlan();render();scrollTo(0,scrollY)}
 function plTog(b,t){S.pin=S.pin||{};const o=!b.classList.contains("o");S.pin[t]=o;b.classList.toggle("o",o);b.nextElementSibling.classList.toggle("o",o)}
