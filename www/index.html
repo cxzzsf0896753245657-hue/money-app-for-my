@@ -298,7 +298,7 @@ const rid=()=>Date.now()+Math.floor(Math.random()*1e6);
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 let D=null,S={tab:"book",led:"總資產",ym:today().slice(0,7),ct:"exp",sub:"cat",edit:null,f:{},fl:{},rot:0};
 try{D=JSON.parse(localStorage.getItem("mp2"))}catch(e){}
-const APP_VER="2026.12.03g";
+const APP_VER="2026.12.03h";
 // GitHub Actions 每天產生的股價檔（含新加坡股、基金、通膨率）。設定頁沒填網址時就讀這裡。
 const PX_URL="https://raw.githubusercontent.com/cxzzsf0896753245657-hue/money-app-for-my/main/prices.json";
 // 線上更新（僅 App 版）：從 GitHub 讀最新的頁面，有變動就存起來，重新開啟後套用
@@ -1427,13 +1427,15 @@ function evAt(p,A){const ev=p.ev||[];if(!ev.length)return{t:0,it:[]};const inf=p
 function evTot(p,e){let t=0;for(let A=p.age;A<p.age+90;A++){const x=evAt(p,A).it.find(q=>q.id==e.id);if(x)t+=x.v}return t}
 const wan=v=>(Math.round(v*10)/10).toLocaleString("en-US",{maximumFractionDigits:1})+" 萬";
 function calcLao(p){
- const N=Math.max(0,p.ret-p.age),yrs=N+p.svc,ins=Math.min(p.sal,45800),A=ins*yrs*0.00775+3000,B=ins*yrs*0.0155,okL=yrs>=15,lao=okL?Math.max(A,B):0;
+ // 勞保老年年金：民國 51 年（1962）以後出生法定 65 歲請領；最多提前 5 年（60 歲）減額請領，每提前 1 年減 4%
+ const N=Math.max(0,p.ret-p.age),yrs=N+p.svc,ins=Math.min(p.sal,45800),A=ins*yrs*0.00775+3000,B=ins*yrs*0.0155,okL=yrs>=15,la=Math.max(60,Math.min(65,p.ret)),cut=(65-la)*0.04,full=okL?Math.max(A,B):0,lao=full*(1-cut);
  const i=p.lr/100/12,rate=0.06+Math.min(Math.max(p.self,0),6)/100,M=N*12;let bal=p.lb||0,te=0,ts=0;
  for(let m=0;m<M;m++){const s=Math.min(p.sal*Math.pow(1+p.sg/100,m/12),150000);bal=bal*(1+i)+s*rate;te+=s*0.06;ts+=s*(rate-0.06)}
  const emp=M?te/M:0,sf=M?ts/M:0,okR=N>=15,pm=i?bal*i/(1-Math.pow(1+i,-240)):bal/240;
- return{N,yrs,ins,A,B,okL,lao,bal,emp,sf,okR,pm,total:lao+(okR?pm:0),retSal:p.sal*Math.pow(1+p.sg/100,N)}}
+ return{N,yrs,ins,A,B,okL,full,la,cut,lao,bal,emp,sf,okR,pm,total:lao+(okR?pm:0),retSal:p.sal*Math.pow(1+p.sg/100,N)}}
 function calcGap(p){
- const N=Math.max(0,p.ret-p.age),wr=Math.max(p.wr,0.1)/100,expRet=p.exp*Math.pow(1+p.inf/100,N),need=expRet/wr,penEq=p.pen*12/10000/wr,ev=(p.ev||[]).length;
+ // 勞保、勞退最早 60 歲才能領：退休早於 60 歲時，年金的價值往後折現（中間幾年要自己支應）
+ const N=Math.max(0,p.ret-p.age),wr=Math.max(p.wr,0.1)/100,expRet=p.exp*Math.pow(1+p.inf/100,N),need=expRet/wr,penEq=p.pen*12/10000/wr/Math.pow(1+p.rr/100,Math.max(0,60-p.ret)),ev=(p.ev||[]).length;
  const i=p.rr/100/12,g12=i?Math.pow(1+i,12):1,f12=i?(g12-1)/i:12,n=N*12,fac=i?(Math.pow(1+i,n)-1)/i:n;
  let b=p.asset;const inv=[b],E=[];for(let y=0;y<N;y++){const e=ev?evAt(p,p.age+y).t:0;E.push(e);b=(b-e)*g12+p.mon*f12;inv.push(b)}
  let post=0;if(ev)for(let t=0;t<90;t++){const e=evAt(p,p.ret+t).t;if(e)post+=e/Math.pow(1+p.rr/100,t)}
@@ -1571,7 +1573,7 @@ function resGoal(p){const v=S.pv||"gap",V=[["gap","退休缺口"],["coast","Coas
 function resLao(p){const c=calcLao(p);
  return bigCard("退休後每月合計可領",n0(c.total)+" <span style='font-size:16px;font-weight:600'>/ 月</span>","勞保 "+n0(c.lao)+" ＋ 勞退 "+n0(c.okR?c.pm:0))+
  `<div class="kpis" style="grid-template-columns:1fr 1fr;padding:0 16px 12px"><div class="kp1"><small>退休時總年資</small><b>${c.yrs} 年</b></div><div class="kp1"><small>退休時薪資（試算）</small><b>${n0(c.retSal)}</b></div></div>`+
- tblCard("勞保老年年金",[rw("平均月投保薪資",n0(c.ins)),rw("A 式：薪資 × 年資 × 0.775% ＋ 3,000",n0(c.A),"",1),rw("B 式：薪資 × 年資 × 1.55%",n0(c.B),"",1),rw("月退（取較高者）",c.okL?n0(c.lao):"年資未滿 15 年，不能領月退","b",1)])+
+ tblCard("勞保老年年金",[rw("平均月投保薪資",n0(c.ins)),rw("A 式：薪資 × 年資 × 0.775% ＋ 3,000",n0(c.A),"",1),rw("B 式：薪資 × 年資 × 1.55%",n0(c.B),"",1),...(c.okL&&c.cut>0?[rw("全額月退（65 歲請領）",n0(c.full),"",1),rw(c.la+" 歲提前請領，減 "+Math.round(c.cut*100)+"%","−"+n0(c.full-c.lao),"exp",1)]:[]),rw(c.okL&&c.cut>0?"月退（"+c.la+" 歲起，減額後）":"月退（取較高者）",c.okL?n0(c.lao):"年資未滿 15 年，不能領月退","b",1)])+
  `<div style="height:12px"></div>`+tblCard("勞退新制（個人帳戶）",[rw("雇主提繳（平均月）",n0(c.emp)),rw("自提（平均月）",n0(c.sf),"",1),rw("退休時帳戶餘額",(c.bal>=1e6?Math.round(c.bal/10000).toLocaleString("en-US")+" 萬":n0(c.bal)),"",1),rw(c.okR?"月領年金（試算）":"月領年金（年資未滿 15 年，只能一次領）",c.okR?n0(c.pm):"一次領 "+n0(c.bal),"b",1)])+
  `<div style="margin:6px 16px">${tip("試算依 115 年 1 月 1 日生效的上限：勞保投保薪資 45,800、勞退月提繳工資 150,000。勞退月領以 20 年年金化簡化試算；實際金額以勞保局核定為準，上限與公式可能調整。","試算依據")}</div>`}
 function resGap(p,nh){const g=calcGap(p),ok=g.gap<=0,ages=g.path.map((_,y)=>p.age+y);
