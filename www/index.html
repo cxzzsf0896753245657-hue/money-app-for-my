@@ -295,7 +295,7 @@ const rid=()=>Date.now()+Math.floor(Math.random()*1e6);
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 let D=null,S={tab:"book",led:"總資產",ym:today().slice(0,7),ct:"exp",sub:"cat",edit:null,f:{},fl:{},rot:0};
 try{D=JSON.parse(localStorage.getItem("mp2"))}catch(e){}
-const APP_VER="2026.12.02";
+const APP_VER="2026.12.02b";
 // GitHub Actions 每天產生的股價檔（含新加坡股、基金、通膨率）。設定頁沒填網址時就讀這裡。
 const PX_URL="https://raw.githubusercontent.com/cxzzsf0896753245657-hue/money-app-for-my/main/prices.json";
 // 線上更新（僅 App 版）：從 GitHub 讀最新的頁面，有變動就存起來，重新開啟後套用
@@ -847,25 +847,30 @@ function budCards(ref){
   <div class="tr" style="font-size:14px"><span>${fmt(sp)}</span><b style="color:${col}">${Math.round(p)}%</b><span class="${left<0?"exp":""}">${left<0?"超支 "+fmt(-left):"剩 "+fmt(left)}</span></div>
   ${b.notify&&p>=80?`<small class="s ${p>100?"exp":""}" style="display:flex;gap:4px;align-items:center;margin-top:6px;color:${col}">${ic("triangle-alert",14)}已使用 ${Math.round(p)}%${p>100?"，已超出預算":"，接近上限"}</small>`:""}</button>`}).join("")}
 /* ===== 預算規劃（分桶） ===== */
-const BPK={fixed:["固定支出","house","#6b8fd6","每月一定會出的錢，例如房租、保險、訂閱"],daily:["日常變動","shopping-cart","#df8a72","餐飲、交通、購物等，每類抓一個大概額度"],annual:["不定期／年度","tree-palm","#4a9f85","一年只有幾次的大額，填全年總額，自動換成每月預留"],inv:["投資","trending-up","#9a86d6","每月固定投入，或預留給臨時加碼的資金"]};
+const BPK={fixed:["固定支出","house","#6b8fd6","週期記帳的支出會自動列入；房租、保險等也可手動加"],daily:["日常變動","shopping-cart","#df8a72","餐飲、交通、購物等，每類抓一個大概額度"],annual:["不定期／年度","tree-palm","#4a9f85","一年只有幾次的大額，填全年總額，自動換成每月預留"],inv:["投資","trending-up","#9a86d6","定期定額會自動列入並跟著設定變動；也可另外加臨時加碼的預留"]};
 function bpD(){D.bp=D.bp||{};const b=D.bp;b.inc=b.inc||{amt:0,auto:true};["fixed","daily","annual","inv"].forEach(k=>b[k]=Array.isArray(b[k])?b[k]:[]);return b}
 const rnd100=v=>Math.round(v/100)*100,rnd1k=v=>Math.round(v/1000)*1000;
+// 預算規劃的「投資」「固定支出」直接跟定期定額／週期記帳連動：每次顯示都重新計算，設定改了就跟著變（不另存）
+function bpAuto(k){if(k!="inv"&&k!="fixed")return[];return D.rec.filter(r=>k=="inv"?r.dca:(!r.dca&&r.type=="exp")).map(r=>{const c=(D.accs.find(a=>a.id==(r.acc||r.to))||{}).cur;return{n:r.dca?"定期定額・"+holdName(r):recName(r),amt:r.amt*rate(c)*fqM(r)}})
+ .reduce((o,x)=>{const y=o.find(q=>q.n==x.n);if(y)y.amt+=x.amt;else o.push(x);return o},[]).map((x,i)=>({id:"a"+i,n:x.n,amt:Math.round(x.amt),auto:1}))}
+function bpL(k){const A=bpAuto(k),b=bpD(),an=new Set(A.map(x=>x.n));if(A.length&&b[k].some(x=>an.has(x.n))){b[k]=b[k].filter(x=>!an.has(x.n));save()}return[...A,...b[k]]}
 function bpAvgInc(){const t=today(),a=addD(t,-89),s=D.tx.filter(x=>x.type=="inc"&&!x.adj&&x.date>=a&&x.date<=t).reduce((m,x)=>m+val(x),0);return rnd1k(s/3)}
 function bpInc(){const b=bpD();return b.inc.auto?bpAvgInc():b.inc.amt}
 function bpMonthSpent(cat){const m=today().slice(0,7);return D.tx.filter(x=>x.type=="exp"&&!x.adj&&x.date.slice(0,7)==m&&(!cat||fnd("exp",x.cat).p==cat)).reduce((s,x)=>s+val(x),0)}
 function bpYearSpent(cat){const y=today().slice(0,4);return D.tx.filter(x=>x.type=="exp"&&!x.adj&&x.date.slice(0,4)==y&&(!cat||fnd("exp",x.cat).p==cat)).reduce((s,x)=>s+val(x),0)}
-function bpSum(){const b=bpD(),f=b.fixed.reduce((s,x)=>s+x.amt,0),d=b.daily.reduce((s,x)=>s+x.amt,0),a=b.annual.reduce((s,x)=>s+x.amt/12,0),i=b.inv.reduce((s,x)=>s+x.amt,0),inc=bpInc();return{inc,f,d,a,i,left:inc-f-d-a-i}}
+function bpSum(){const b=bpD(),f=bpL("fixed").reduce((s,x)=>s+x.amt,0),d=b.daily.reduce((s,x)=>s+x.amt,0),a=b.annual.reduce((s,x)=>s+x.amt/12,0),i=bpL("inv").reduce((s,x)=>s+x.amt,0),inc=bpInc();return{inc,f,d,a,i,left:inc-f-d-a-i}}
 function bpBar(l,v,c,tot){return`<i style="width:${tot>0?Math.max(0,Math.min(100,v/tot*100)):0}%;background:${c}" title="${l}"></i>`}
 function bpRow(k,x){const cu=k=="annual",d=k=="daily",Y=S.bpv=="y";let sub="",bar="";
  if(d){const sp=Y?bpYearSpent(x.cat):bpMonthSpent(x.cat),p=x.amt?sp/(Y?x.amt*12:x.amt)*100:0,col=p>100?"var(--exp)":p>=80?"#c9a04a":"var(--pri)";sub=`${Y?"今年":"本月"}已用約 ${Math.round(Math.min(p,999)/5)*5}%・${fmt(rnd100(sp))}`;bar=`<div class="sp"><i style="width:${Math.min(100,p)}%;background:${col}"></i></div>`}
  if(cu){const sp=x.cat?bpYearSpent(x.cat):0,p=x.amt?sp/x.amt*100:0,col=p>100?"var(--exp)":"var(--pri)";sub=`每月預留 ${fmt(rnd100(x.amt/12))}`+(x.cat?`・今年已花約 ${fmt(rnd100(sp))}`:"");if(x.cat)bar=`<div class="sp"><i style="width:${Math.min(100,p)}%;background:${col}"></i></div>`}
  const nm=d?x.cat:x.n;
- return`<button class="row" style="padding:10px 16px" onclick="bpEdit('${k}',${x.id})"><div class="m"><div>${esc(nm)}</div>${sub?`<small>${sub}</small>`:""}${bar}</div><b style="font-variant-numeric:tabular-nums;white-space:nowrap;flex:none;margin-left:8px">${fmt(Y&&!cu?x.amt*12:x.amt)}${cu?"<small style='font-weight:500;display:inline'> /年</small>":"<small style='font-weight:500;display:inline'> "+(Y?"/年":"/月")+"</small>"}</b></button>`}
-function bpImp(k){return{fixed:"從週期記帳帶入",daily:"帶入近3月平均",inv:"從定期定額帶入"}[k]}
-function bpSec(k){const Y=S.bpv=="y",b=bpD(),L=b[k],[t,i,c,h]=BPK[k],tot=k=="annual"?L.reduce((s,x)=>s+x.amt/12,0):L.reduce((s,x)=>s+x.amt,0);
+ if(x.auto)sub=k=="inv"?"自動・依定期定額設定":"自動・依週期記帳設定";
+ return`<button class="row" style="padding:10px 16px" onclick="${x.auto?"pgo('recs')":`bpEdit('${k}',${x.id})`}"><div class="m"><div>${esc(nm)}</div>${sub?`<small>${sub}</small>`:""}${bar}</div><b style="font-variant-numeric:tabular-nums;white-space:nowrap;flex:none;margin-left:8px">${fmt(Y&&!cu?x.amt*12:x.amt)}${cu?"<small style='font-weight:500;display:inline'> /年</small>":"<small style='font-weight:500;display:inline'> "+(Y?"/年":"/月")+"</small>"}</b></button>`}
+function bpImp(k){return{fixed:"管理週期記帳",daily:"帶入近3月平均",inv:"管理定期定額"}[k]}
+function bpSec(k){const Y=S.bpv=="y",L=bpL(k),[t,i,c,h]=BPK[k],tot=k=="annual"?L.reduce((s,x)=>s+x.amt/12,0):L.reduce((s,x)=>s+x.amt,0);
  return`<section class="card" style="padding:0 0 4px"><div style="padding:14px 16px 4px;display:flex;align-items:center;gap:10px">${tl(i,c,36)}<div style="flex:1"><b style="font-size:17px">${t}</b><div style="font-size:12px;color:var(--sub)">${h}</div></div><div style="text-align:right"><b style="font-variant-numeric:tabular-nums">${fmt(rnd100(Y?tot*12:tot))}</b><div style="font-size:12px;color:var(--sub)">${Y?"全年":"每月"}</div></div></div>`+
  (L.length?L.map(x=>bpRow(k,x)).join(""):`<div style="padding:10px 16px;color:var(--sub);font-size:13px">還沒有項目</div>`)+
- `<div class="f2" style="padding:6px 16px 8px;gap:8px"><button class="btn o" style="height:38px;font-size:14px;white-space:nowrap;display:block;padding:0 8px" onclick="bpEdit('${k}')">＋ 新增</button>${k!="annual"?`<button class="btn o" style="height:38px;font-size:14px;white-space:nowrap;display:block;padding:0 8px" onclick="bpImport('${k}')">${bpImp(k)}</button>`:""}</div></section>`}
+ `<div class="f2" style="padding:6px 16px 8px;gap:8px"><button class="btn o" style="height:38px;font-size:14px;white-space:nowrap;display:block;padding:0 8px" onclick="bpEdit('${k}')">＋ 新增</button>${k!="annual"?`<button class="btn o" style="height:38px;font-size:14px;white-space:nowrap;display:block;padding:0 8px" onclick="${k=="daily"?`bpImport('${k}')`:"pgo('recs')"}">${bpImp(k)}</button>`:""}</div></section>`}
 function pgBPlan(){return pbar("預算規劃")+bpBody(1)}
 function bpBody(pg){const Y=S.bpv=="y",M=Y?12:1,b=bpD(),s=bpSum(),tot=Math.max(s.inc,s.f+s.d+s.a+s.i,1),ok=s.left>=0,inc=b.inc;
  const el=Math.round((new Date(today()+"T00:00")-new Date(today().slice(0,4)+"-01-01T00:00"))/864e5+1),ep=Math.min(100,Math.round(el/365*100));
