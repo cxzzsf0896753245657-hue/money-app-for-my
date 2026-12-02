@@ -192,6 +192,7 @@ input[type=checkbox]{width:20px;height:20px;margin:0;flex:none;accent-color:var(
 .swp{display:flex;justify-content:center;margin:6px 0 2px}.swp button{width:40px;height:40px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--pri);display:grid;place-items:center;cursor:pointer}.swp button:active{transform:rotate(180deg) scale(.94);transition:transform .2s}
 .swr{margin:-20px 0;position:relative;z-index:1}
 .tip{font-size:13px;color:var(--sub);margin:2px 0}details.tip{display:block;background:none;border:0;padding:0;box-shadow:none}details.tip>div{margin-top:2px}details.tip>summary{list-style:none;display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0;cursor:pointer;color:var(--sub);font-size:13px;font-weight:500;background:none}.tip summary::-webkit-details-marker{display:none}details.tip[open]>summary{color:var(--pri)}.tip>div{padding:8px 12px;background:var(--soft);border-radius:10px;line-height:1.65;color:var(--sub)}
+.mg>button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}.mg>button.mdrg{z-index:5;box-shadow:0 12px 28px rgba(0,0,0,.22);transition:none!important}.mg.jig>button:not(.mdrg){animation:jg .32s ease-in-out infinite alternate}.mg.jig>button:nth-child(2n):not(.mdrg){animation-delay:-.16s}.mg.drg>button:not(.mdrg){transition:transform .22s var(--ease-out,ease)}@keyframes jg{from{rotate:-1.4deg}to{rotate:1.4deg}}@media(prefers-reduced-motion:reduce){.mg.jig>button{animation:none!important}}
 .cap2{padding:0 20px 6px;color:var(--sub);font-size:12px;display:flex;justify-content:space-between;align-items:center}
 .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 16px 12px}
 .kp1{background:var(--card);border-radius:16px;padding:10px;box-shadow:var(--sh);min-width:0}
@@ -296,7 +297,7 @@ const rid=()=>Date.now()+Math.floor(Math.random()*1e6);
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 let D=null,S={tab:"book",led:"總資產",ym:today().slice(0,7),ct:"exp",sub:"cat",edit:null,f:{},fl:{},rot:0};
 try{D=JSON.parse(localStorage.getItem("mp2"))}catch(e){}
-const APP_VER="2026.12.02i";
+const APP_VER="2026.12.02j";
 // GitHub Actions 每天產生的股價檔（含新加坡股、基金、通膨率）。設定頁沒填網址時就讀這裡。
 const PX_URL="https://raw.githubusercontent.com/cxzzsf0896753245657-hue/money-app-for-my/main/prices.json";
 // 線上更新（僅 App 版）：從 GitHub 讀最新的頁面，有變動就存起來，重新開啟後套用
@@ -468,13 +469,26 @@ function openTheme(){uiFix();const u=D.ui,sl=u.auto?(S.tslot||"d"):"d",cur=sl=="
 const MT=[["mountain","存錢目標","goal","#4a9f85"],["repeat","週期記帳","rec","#9a86d6"],["circle-dollar-sign","貨幣/匯率","fx","#4fb3a5"],["shapes","類別管理","cats","#df8a72"],["users","成員管理","mem","#6b8fd6"],["piggy-bank","預算管理","bud","#d97a9c"],["book-marked","帳本管理","led","#9a86d6"],["credit-card","帳戶管理","acc","#cc6468"],["search","紀錄搜尋","search","#6f7a93"],["cloud-upload","備份與還原","bak","#6b8fd6"],["chart-line","資產預測","fc","#df8a72"],["file-spreadsheet","表格匯入/匯出","csv","#4a9f85"],["palette","外觀配色","theme","#d97a9c"]];
 // 「更多」的功能圖示可自訂順序：存在 D.ui.mord（功能代號陣列），新功能會補在最後
 function mtOrd(){const o=((D.ui||{}).mord||[]).filter(k=>MT.some(x=>x[2]==k));MT.forEach(x=>{if(!o.includes(x[2]))o.push(x[2])});return o.map(k=>MT.find(x=>x[2]==k))}
-function vMore(){const L=mtOrd();if(S.mEd)return bar("調整順序",`<button class="btn" style="height:36px;padding:0 16px;font-size:15px" onclick="S.mEd=0;render()">完成</button>`)+
- `<div style="padding:0 20px 8px;color:var(--sub);font-size:14px">用右邊的箭頭上下移動，順序會直接套用到「更多」頁。</div><section class="card" style="padding:0">`+L.map(([i,l,a,c],n)=>`<div class="row" style="padding:6px 8px 6px 16px">${tl(i,c,36)}<div class="m"><div>${l}</div></div><button class="ibtn" aria-label="${l} 往上移" ${n?"":"disabled style='opacity:.25'"} onclick="mtMv('${a}',-1)">${ic("chevron-up",22)}</button><button class="ibtn" aria-label="${l} 往下移" ${n<L.length-1?"":"disabled style='opacity:.25'"} onclick="mtMv('${a}',1)">${ic("chevron-down",22)}</button></div>`).join("")+
- `</section><div style="padding:4px 16px 24px"><button class="btn o" style="width:100%" onclick="mtReset()">恢復預設順序</button></div>`;
- return bar("更多",`<span style="display:flex">${ib("arrow-up-down","S.mEd=1;render();scrollTo(0,0)","調整順序")}${ib("settings","openSet()","設定")}</span>`)+`<div class="grid">${L.map(([i,l,a,c])=>`<button onclick="go('${a}')">${tl(i,c,44)}${l}</button>`).join("")}</div>`}
-function mtMv(a,d){const o=mtOrd().map(x=>x[2]),i=o.indexOf(a),j=i+d;if(i<0||j<0||j>=o.length)return;[o[i],o[j]]=[o[j],o[i]];(D.ui=D.ui||{}).mord=o;save();const y=scrollY;render();scrollTo(0,y)}
+function vMore(){const L=mtOrd(),ed=S.mEd;
+ return bar("更多",ed?`<button class="btn" style="height:36px;padding:0 16px;font-size:15px" onclick="S.mEd=0;render()">完成</button>`:`<span style="display:flex">${ib("arrow-up-down","S.mEd=1;render()","調整順序")}${ib("settings","openSet()","設定")}</span>`)+
+ (ed?`<div class="tr" style="padding:0 20px 10px"><small class="s">拖曳方塊調整順序</small><button class="pill" style="margin:0" onclick="mtReset()">恢復預設</button></div>`:"")+
+ `<div class="grid mg${ed?" jig":""}">${L.map(([i,l,a,c])=>`<button data-k="${a}" onclick="go('${a}')">${tl(i,c,44)}${l}</button>`).join("")}</div>`}
+// 「更多」長按方塊拖曳排序（排序模式下直接拖）：拖動時其他方塊會讓位，放開就儲存
+let MD=null;
+function mdPlace(){const b=MD.b;b.style.transform="";const r=b.getBoundingClientRect();b.style.transform=`translate(${MD.cx-MD.ox-r.left}px,${MD.cy-MD.oy-r.top}px) scale(1.08)`}
+function mdStart(){if(!MD)return;MD.on=1;const r=MD.b.getBoundingClientRect();MD.ox=MD.x-r.left;MD.oy=MD.y-r.top;MD.cx=MD.x;MD.cy=MD.y;MD.g.classList.add("jig","drg");MD.b.classList.add("mdrg");try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}mdPlace()}
+function mdFlip(g,fn){const L=[...g.children].filter(x=>x!==MD.b),R=new Map(L.map(x=>[x,x.getBoundingClientRect()]));fn();L.forEach(x=>{const a=R.get(x),b=x.getBoundingClientRect(),dx=a.left-b.left,dy=a.top-b.top;if(dx||dy){x.style.transition="none";x.style.transform=`translate(${dx}px,${dy}px)`;x.offsetWidth;x.style.transition="";x.style.transform=""}})}
+document.addEventListener("pointerdown",e=>{const b=e.target.closest&&e.target.closest(".mg>button");if(!b||e.button>0)return;MD={b,g:b.parentNode,x:e.clientX,y:e.clientY,id:e.pointerId,on:0};MD.t=setTimeout(mdStart,S.mEd?120:450)});
+document.addEventListener("pointermove",e=>{if(!MD||e.pointerId!==MD.id)return;if(!MD.on){if(Math.hypot(e.clientX-MD.x,e.clientY-MD.y)>8){clearTimeout(MD.t);MD=null}return}
+ MD.cx=e.clientX;MD.cy=e.clientY;MD.b.style.visibility="hidden";const el=document.elementFromPoint(e.clientX,e.clientY);MD.b.style.visibility="";const t=el&&el.closest(".mg>button");
+ if(t&&t!==MD.b&&t.parentNode===MD.g){mdFlip(MD.g,()=>{const L=[...MD.g.children];MD.g.insertBefore(MD.b,L.indexOf(MD.b)<L.indexOf(t)?t.nextSibling:t)})}mdPlace()});
+const mdEnd=e=>{if(!MD||(e&&e.pointerId!==MD.id))return;clearTimeout(MD.t);if(MD.on){const g=MD.g,b=MD.b;(D.ui=D.ui||{}).mord=[...g.children].map(x=>x.dataset.k);save();S.mNoClick=Date.now();
+ b.classList.remove("mdrg");b.style.transform="";g.classList.remove("drg");if(!S.mEd)g.classList.remove("jig")}MD=null};
+document.addEventListener("pointerup",mdEnd);document.addEventListener("pointercancel",mdEnd);
+document.addEventListener("touchmove",e=>{if(MD&&MD.on)e.preventDefault()},{passive:false});
+document.addEventListener("contextmenu",e=>{if(e.target.closest&&e.target.closest(".mg"))e.preventDefault()});
 function mtReset(){if(D.ui)delete D.ui.mord;save();render();toast("已恢復預設順序")}
-function go(a){const f={goal:openGoal,rec:()=>pgo("recs"),fx:openFx,cats:()=>pgo("cats"),mem:openMem,bud:()=>{S.bpf=0;pgo("bplan")},led:()=>pgo("leds"),acc:()=>pgo("accs"),search:openSearch,bak:openBak,fc:()=>pgo("plan"),csv:openCsv,theme:openTheme}[a];if(f)f()}
+function go(a){if(S.mEd||Date.now()-(S.mNoClick||0)<500)return;const f={goal:openGoal,rec:()=>pgo("recs"),fx:openFx,cats:()=>pgo("cats"),mem:openMem,bud:()=>{S.bpf=0;pgo("bplan")},led:()=>pgo("leds"),acc:()=>pgo("accs"),search:openSearch,bak:openBak,fc:()=>pgo("plan"),csv:openCsv,theme:openTheme}[a];if(f)f()}
 function closeM(){const sh=$("sh"),md=$("md");
  const fin=()=>{S.closing=0;md.classList.remove("show","so");sh.className="sheet"};
  if(S.closing)return;
