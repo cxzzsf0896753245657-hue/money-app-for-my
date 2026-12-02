@@ -295,7 +295,7 @@ const rid=()=>Date.now()+Math.floor(Math.random()*1e6);
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 let D=null,S={tab:"book",led:"總資產",ym:today().slice(0,7),ct:"exp",sub:"cat",edit:null,f:{},fl:{},rot:0};
 try{D=JSON.parse(localStorage.getItem("mp2"))}catch(e){}
-const APP_VER="2026.12.02d";
+const APP_VER="2026.12.02e";
 // GitHub Actions 每天產生的股價檔（含新加坡股、基金、通膨率）。設定頁沒填網址時就讀這裡。
 const PX_URL="https://raw.githubusercontent.com/cxzzsf0896753245657-hue/money-app-for-my/main/prices.json";
 // 線上更新（僅 App 版）：從 GitHub 讀最新的頁面，有變動就存起來，重新開啟後套用
@@ -1331,7 +1331,7 @@ function planFields(t){return t=="lao"?planBody(PF.lao):planBody(PF.goal)+`<div 
 function planTab(){return S.pt=="lao"?"lao":"goal"}
 function plRefresh(){const v=$("plv"),r=$("plres"),c=$("evc"),t=planTab();if(v)v.innerHTML=planVerdict();if(r)r.innerHTML=planRes(t);if(c)c.outerHTML=evCard(D.plan)}
 function syncSl(k){document.querySelectorAll('[data-sk="'+k+'"]').forEach(e=>{e.value=D.plan[k]});document.querySelectorAll('[data-sv="'+k+'"]').forEach(e=>{e.textContent=slTxt(k,D.plan[k])})}
-function planIn(el,user){const k=el.dataset.k;if(user&&AUTOK.includes(k)){(D.plan.auto=D.plan.auto||{})[k]=false;alOff(k)}if(k=="svcY"||k=="svcM"){const g=q=>{const e=document.querySelector(`[data-k="${q}"]`);return e&&e.value!==""?+e.value:0};D.plan.svc=Math.max(0,g("svcY"))+Math.min(11,Math.max(0,g("svcM")))/12}else D.plan[k]=el.value===""?0:+el.value;save();autoPlan(el);syncSl(k);plRefresh()}
+function planIn(el,user){const k=el.dataset.k;if(k=="age"&&user)D.plan.ageAt=today();if(user&&AUTOK.includes(k)){(D.plan.auto=D.plan.auto||{})[k]=false;alOff(k)}if(k=="svcY"||k=="svcM"){const g=q=>{const e=document.querySelector(`[data-k="${q}"]`);return e&&e.value!==""?+e.value:0};D.plan.svc=Math.max(0,g("svcY"))+Math.min(11,Math.max(0,g("svcM")))/12}else D.plan[k]=el.value===""?0:+el.value;save();autoPlan(el);syncSl(k);plRefresh()}
 const SLU={ret:["歲",1],mon:["萬／月",.1],rr:["%",.5],exp:["萬／年",1]};
 function slTxt(k,v){const n=Math.round(v*100)/100;return n.toLocaleString("en-US")+" "+SLU[k][0]}
 function slEdit(b){if(b.querySelector("input"))return;const k=b.dataset.sv,u=SLU[k][0];b.innerHTML=`<input type="number" inputmode="decimal" step="any" value="${D.plan[k]}" class="sli" aria-label="${k}"> <span style="font-size:13px;font-weight:600">${u}</span>`;const i=b.querySelector("input");let done=0;const fin=ok=>{if(done)return;done=1;if(ok&&i.value!==""){const v=Math.max(0,+i.value),sl=document.querySelector('[data-sk="'+k+'"]');if(sl){sl.max=Math.max(+sl.max,v)}sl&&(sl.value=v);plSl({dataset:{sk:k},value:v})}b.textContent=slTxt(k,D.plan[k])};i.onblur=()=>fin(1);i.onkeydown=e=>{if(e.key=="Enter"){e.preventDefault();i.blur()}else if(e.key=="Escape"){fin(0)}};i.onclick=e=>e.stopPropagation();i.focus();i.select()}
@@ -1400,7 +1400,10 @@ function autoVal(k,p){let v;if(k=="inf"||k=="mcInf")return D.cpi?D.cpi.v:undefin
  if(k=="exp")v=myAnnualExp();else if(k=="asset")v=myAssets();else if(k=="mon")v=myDca();else if(k=="pen")v=Math.round(calcLao(p).total);else if(k=="rr"){const x=groupXirr(D.accs.filter(a=>a.st=="on"&&(a.hold||[]).length));v=x&&!x.short?Math.round(Math.max(0,x.r*100)*10)/10:undefined}
  else if(k=="mcStart")v=Math.round(Math.max(0,calcGap(p).projInv)*10)/10;else if(k=="mcWd"){const g=calcGap(p);v=Math.round(Math.max(0,g.expRet-p.pen*12/10000)*10)/10}
  return v}
-function autoPlan(skipEl){const p=D.plan;p.auto=p.auto||{};let ch=false;
+// 年齡每滿一年自動加 1（以設定年齡的那天起算）；還沒退休時勞保年資也一起加
+function planAge(){const p=D.plan;if(!p||!(p.age>0))return 0;const t=today();if(!p.ageAt){p.ageAt=t;return 1}const n=Math.floor(daysBetween(p.ageAt,t)/365.25);if(n<1)return 0;
+ const w=Math.max(0,Math.min(n,(p.ret||0)-p.age));p.age+=n;if(p.svc!=null&&w>0)p.svc=Math.round((p.svc+w)*1000)/1000;p.ageAt=(+p.ageAt.slice(0,4)+n)+p.ageAt.slice(4).replace("-02-29","-02-28");return 1}
+function autoPlan(skipEl){const p=D.plan;p.auto=p.auto||{};let ch=!!planAge();
  AUTOK.forEach(k=>{if(!autoOn(p,k))return;let v;try{v=autoVal(k,p)}catch(e){return}
   if(!isFinite(v)||(!v&&k!="pen"&&k!="mon"&&k!="inf"&&k!="mcInf"&&k!="mcWd"))return;if(p[k]!==v){p[k]=v;ch=true;try{syncSl(k)}catch(e){}const el=document.querySelector('[data-k="'+k+'"]');if(el&&el!==skipEl&&document.activeElement!==el)el.value=v}});
  if(ch)save()}
