@@ -298,7 +298,7 @@ const rid=()=>Date.now()+Math.floor(Math.random()*1e6);
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 let D=null,S={tab:"book",led:"總資產",ym:today().slice(0,7),ct:"exp",sub:"cat",edit:null,f:{},fl:{},rot:0};
 try{D=JSON.parse(localStorage.getItem("mp2"))}catch(e){}
-const APP_VER="2026.12.03c";
+const APP_VER="2026.12.03e";
 // GitHub Actions 每天產生的股價檔（含新加坡股、基金、通膨率）。設定頁沒填網址時就讀這裡。
 const PX_URL="https://raw.githubusercontent.com/cxzzsf0896753245657-hue/money-app-for-my/main/prices.json";
 // 線上更新（僅 App 版）：從 GitHub 讀最新的頁面，有變動就存起來，重新開啟後套用
@@ -1193,7 +1193,7 @@ function histPx(h,date){const H=(D.hist||{})[histKey(h)];if(!H)return null;let b
  return best&&(mx>=date||(D.pxDate&&D.pxDate>=date))?{p:H[best],d:best}:null}
 function buyAt(h,amtH,p){h.sh=Math.round((h.sh+amtH/p)*1e6)/1e6;h.cost=Math.round((h.cost+amtH)*100)/100}
 function dcaBuy(r,x){const a=D.accs.find(q=>q.id==r.to),h=a&&(a.hold||[]).find(q=>q.id==r.hid);if(!h)return;
- if(!h.bd)h.bd=x.date;if(!r.acc)dlAdd(h,r,x.date,x.amt);const amtH=x.amt*rate(x.cur)/rate(hcur(h));x.note=(x.note?x.note+"・":"")+"定期定額 "+(h.n||h.sym);
+ if(!h.bd)h.bd=x.date;if(!r.acc)dlAdd(h,r,x.date,x.amt);const amtH=x.amt*rate(x.cur)/rate(hcur(h));x.note=(x.note?x.note+"・":"")+"定期定額 "+(h.n||h.sym);x.hid=h.id;
  if(h.mk=="man"){if(h.p>0)buyAt(h,amtH,h.p);else h.pend=(h.pend||0)+amtH;return}
  const q=histPx(h,x.date);if(q)buyAt(h,amtH,q.p);else(h.pl=h.pl||[]).push({d:x.date,a:amtH})}
 // 「不扣款」定期定額沒有轉帳紀錄，每次買入記在 h.dl（帳戶幣別），XIRR 當作投入本金
@@ -1210,7 +1210,7 @@ function perfTxt(h,ac){const a=[],p=h.perf,d=h.dv,f=v=>(v>=0?"+":"")+v.toFixed(1
  if(p){const q=[["1","1年"],["3","3年"],["5","5年"]].filter(([k])=>p[k]!=null).map(([k,l])=>l+" "+c(p[k]));if(q.length)a.push("年化 "+q.join("・"))}
  if(d){const b=[];if(d.yld!=null)b.push("殖利率 "+d.yld.toFixed(1)+"%");if(d.last)b.push("最近除息 "+mdT(new Date(d.last.d+"T00:00"))+(d.last.a!=null?"（每股 "+p2(d.last.a)+"）":""));
   if(d.next&&d.next.d>=today())b.push((d.next.est?"預估下次 ":"下次除息 ")+mdT(new Date(d.next.d+"T00:00"))+(d.next.a!=null&&!d.next.est?"（每股 "+p2(d.next.a)+"）":""));if(b.length)a.push(b.join("・"))}
- if(ac){const q=holdAnn(h);if(q&&!q.short)a.unshift("我的年化（自買入日，不含配息） "+c(q.r*100))}
+ if(ac){const q=holdAnn(h,ac);if(q&&!q.short)a.unshift("我的年化（依每次買入時間，不含配息） "+c(q.r*100))}
  return a.length?`<div style="padding:0 0 10px 52px;color:var(--sub);font-size:12px;line-height:1.7;border-bottom:1px solid var(--line);margin-top:-4px">${a.join("<br>")}</div>`:""}
 function divYear(a){return(a.hold||[]).reduce((s,h)=>s+(h.dv&&h.dv.ttm?h.sh*h.dv.ttm*hconv(h,a):0),0)}
 const pendAmt=h=>(h.pend||0)+(h.pl||[]).reduce((s,i)=>s+i.a,0);
@@ -1241,7 +1241,12 @@ function accC(a,noDl){const T=D.tx.filter(x=>x.type=="trf"&&(x.acc==a.id||x.to==
  return{C,H,cb,d0}}
 // 「不扣款」買入：錢從帳外來，金額算進投資帳戶餘額（bal 會加上 h.dl）
 const dlTot=a=>(a.hold||[]).reduce((s,h)=>s+(h.dl||[]).reduce((t,q)=>t+q.a,0),0);
-function accFlows(a,conv){const{C,H,cb,d0}=accC(a);
+// 有持股的帳戶：用各持股的實際買入時間（同上方單一持股年化）＋配息收入；帳戶裡的閒置現金不列入
+function accFlows(a,conv){const H0=(a.hold||[]).filter(h=>h.cost>0);if(H0.length){const F=[];let V=0;
+  H0.forEach(h=>{const f=holdFlows(h,a);if(!f)return;const t=f.pop();F.push(...f.map(x=>[x[0],x[1],(h.n||h.sym)+"・"+x[2]]));V+=t[1]});
+  D.tx.filter(x=>x.type=="inc"&&x.acc==a.id&&DIVRE.test((x.cat||"")+(x.note||""))).forEach(x=>F.push([x.date,x.amt*rate(x.cur)/rate(a.cur),"配息"]));
+  if(F.length&&V>0){const G=F.map(x=>[x[0],x[1]*conv,x[2]]);G.push([today(),V*conv,"持股市值"]);G.k=1;return G}}
+ const{C,H,cb,d0}=accC(a);
  const N=-C.reduce((s,x)=>s+x[1],0);let k=1;
  if(H.length&&cb>0){if(!C.length||N<=0){if(d0){C.length=0;C.push([d0,-cb,"持股成本（無可用投入紀錄）"])}}else if(Math.abs(N-cb)/cb>.02){k=cb/N}}
  const F=C.map(([d,v,l])=>[d,v*k*conv,l]);F.k=k;
@@ -1250,11 +1255,23 @@ function xirrOf(F,accs){if(F.length<2)return null;const d0=F.reduce((m,x)=>x[0]<
  return{r,days}}
 const accXirr=a=>xirrOf(accFlows(a,1),[a]);
 function groupXirr(L){const F=[];L.forEach(a=>F.push(...accFlows(a,rate(a.cur))));return xirrOf(F,L)}
-function holdAnn(h){if(!h.bd||!(h.p>0)||!(h.cost>0))return null;const days=daysB(h.bd,today());if(days<90)return{short:1,days};return{r:Math.pow(h.sh*h.p/h.cost,365/days)-1,days}}
+// 單一持股的資金加權年化：每次定期定額照實際日期投入；成本中定期定額解釋不了的部分視為首次買入日投入；期末＝市值＋待買進
+function holdFlows(h,a){const cv=hconv(h,a),F=[],nm="定期定額 "+(h.n||h.sym);
+ (h.dl||[]).filter(q=>!q.est).forEach(q=>F.push([q.d,-q.a,"定期定額（不扣款）"]));
+ D.tx.forEach(x=>{if(x.type=="trf"&&x.to==a.id&&x.acc!=a.id&&(x.hid==h.id||(x.hid==null&&(x.note||"").includes(nm))))F.push([x.date,-x.amt*rate(x.cur)/rate(a.cur),"定期定額"])});
+ const pend=pendAmt(h)*cv,cb=h.cost*cv+pend;let S=-F.reduce((s,x)=>s+x[1],0);
+ // 「不扣款」定期定額以前的扣款：依設定的開始日（沒有就首次買入日）往回取，取到持股成本為止
+ const K=[];D.rec.filter(r=>r.dca&&!r.acc&&r.to==a.id&&r.hid==h.id&&r.amt>0&&r.next).forEach(r=>{const st=r.sd||h.bd;if(!st)return;let d=r.f=="month"?firstOn(st,r.day||+r.next.slice(8)):st,n=0;while(d<r.next&&(!r.end||d<=r.end)&&n++<600){if(!(h.dl||[]).some(q=>!q.est&&q.r==r.id&&q.d==d))K.push([d,r.amt]);d=adv(d,r.f,r.day,r.nd)}});
+ K.sort((x,y)=>y[0].localeCompare(x[0]));for(const[d,v]of K){if(S+v/2>cb)break;F.push([d,-v,"定期定額（依設定推算）"]);S+=v}
+ const d0=h.bd||F.reduce((m,x)=>!m||x[0]<m?x[0]:m,"");
+ if(S<cb-1){if(!d0)return null;F.push([d0,-(cb-S),S>0?"首次買入日（成本中其餘部分）":"首次買入日（持股成本）"])}else if(S>cb+1){const k=cb/S;F.forEach(x=>x[1]*=k);F.k=k}
+ F.push([today(),(h.p>0?h.sh*h.p:h.cost)*cv+pend,"目前市值"]);return F}
+function holdAnn(h,a){if(!(h.p>0)||!(h.cost>0))return null;const F=a?holdFlows(h,a):h.bd?[[h.bd,-h.cost],[today(),h.sh*h.p]]:null;if(!F||F.length<2)return null;
+ const d0=F.reduce((m,x)=>x[0]<m?x[0]:m,F[0][0]),days=daysB(d0,today());if(days<90)return{short:1,days};const r=xirrSolve(F);return r==null?null:{r,days}}
 const pc1=v=>(v>=0?"+":"")+(v*100).toFixed(1)+"%";
-function flowDet(a){const F0=accFlows(a,1),F=F0.slice().sort((x,y)=>x[0].localeCompare(y[0]));return`<details style="margin-top:4px"><summary style="font-size:13px;color:var(--sub);cursor:pointer">計算明細</summary>${F0.k&&F0.k!=1?`<small class="s" style="display:block;margin:4px 0">各筆投入金額已依持股成本等比例校正（×${F0.k.toFixed(2)}），日期照紀錄，結果為估算</small>`:""}${F.map(([d,v,l])=>`<div class="tr" style="margin:4px 0"><small class="s">${d.replace(/-/g,"/")}・${l}</small><small class="s">${v<0?"投入":"取回"} ${fmtC(Math.abs(v),a.cur)}</small></div>`).join("")}</details>`}
+function flowDet(a){const F0=accFlows(a,1),F=F0.slice().sort((x,y)=>x[0].localeCompare(y[0]));return`<details style="margin-top:4px"><summary style="font-size:13px;color:var(--sub);cursor:pointer">計算明細</summary>${F0.k&&F0.k!=1?`<small class="s" style="display:block;margin:4px 0">各筆投入金額已依持股成本等比例校正（×${F0.k.toFixed(2)}），日期照紀錄，結果為估算</small>`:""}${F.map(([d,v,l])=>`<div class="tr" style="margin:4px 0"><small class="s">${d.replace(/-/g,"/")}・${l}</small><small class="s">${v<0?"投入":/配息/.test(l)?"配息":/市值/.test(l)?"價值":"取回"} ${fmtC(Math.abs(v),a.cur)}</small></div>`).join("")}</details>`}
 function xirrLine(a){const x=accXirr(a);if(!x)return"";
- return`<div class="tr" style="margin:8px 0 0"><small class="s">我的年化報酬（資金加權 XIRR）</small>${x.short?`<small class="s">未滿 90 天，暫不計算</small>`:`<b class="${x.r>=0?"inc":"exp"}">${pc1(x.r)}</b>`}</div>${x.short?"":tip(`依最近 ${x.days} 天的轉入／轉出、「不扣款」定期定額的每次買入，與目前市值計算，含配息收入。`)}${flowDet(a)}`}
+ return`<div class="tr" style="margin:8px 0 0"><small class="s">我的年化報酬（資金加權 XIRR）</small>${x.short?`<small class="s">未滿 90 天，暫不計算</small>`:`<b class="${x.r>=0?"inc":"exp"}">${pc1(x.r)}</b>`}</div>${x.short?"":tip(a.hold&&a.hold.some(h=>h.cost>0)?`依每檔持股的實際買入時間（定期定額照每次扣款日，其餘成本算在首次買入日）、配息與目前市值計算，帳戶裡閒置的現金不列入。`:`依最近 ${x.days} 天的轉入／轉出與目前餘額計算。`)}${flowDet(a)}`}
 // 帳戶頁：列出這個帳戶相關的定期定額（扣款或投入），點進去可修改
 function dcaCard(a){const L=D.rec.filter(r=>r.dca&&(r.to==a.id||r.acc==a.id)),seen={};if(!L.length)return"";
  return recSplit(L.map(r=>{const g=recG(r);if(seen[g])return null;seen[g]=1;const G=recGroup(r).sort((x,y)=>dOf(x)-dOf(y)),cu=(D.accs.find(x=>x.id==(r.acc||r.to))||{}).cur,nx=G.map(x=>x.next).sort()[0],out=r.acc==a.id&&r.to!=a.id;
