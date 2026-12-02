@@ -297,7 +297,7 @@ const rid=()=>Date.now()+Math.floor(Math.random()*1e6);
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 let D=null,S={tab:"book",led:"總資產",ym:today().slice(0,7),ct:"exp",sub:"cat",edit:null,f:{},fl:{},rot:0};
 try{D=JSON.parse(localStorage.getItem("mp2"))}catch(e){}
-const APP_VER="2026.12.02p";
+const APP_VER="2026.12.02q";
 // GitHub Actions 每天產生的股價檔（含新加坡股、基金、通膨率）。設定頁沒填網址時就讀這裡。
 const PX_URL="https://raw.githubusercontent.com/cxzzsf0896753245657-hue/money-app-for-my/main/prices.json";
 // 線上更新（僅 App 版）：從 GitHub 讀最新的頁面，有變動就存起來，重新開啟後套用
@@ -657,14 +657,14 @@ function pgRecF(){
  (tr?`<div class="swp swr"><button type="button" onclick="swapRf()" aria-label="互換轉出與轉入帳戶" title="互換">${ic("arrow-up-down",20)}</button></div>`+frow("landmark","#4a9f85","到帳戶","",`<select id="r5" ${cs}>${ao(f.to)}</select>`):"")+
  `</section><div style="padding:12px 16px 0;color:var(--sub);font-size:13px">週期</div><section class="card" style="padding:0;margin-top:4px">`+
  frow("repeat","#4fb3a5","週期","",`<select id="r6" onchange="$('ndr').style.display=this.value=='nday'?'':'none'" ${cs}>${opt(Object.entries(FL),f.f)}</select>`)+ndRow(f)+
- frow("calendar","#6b8fd6","開始日期","",`<input id="r7" type="date" value="${f.next}" ${cs}>`)+
+ frow("calendar","#6b8fd6","開始日期","",`<input id="r7" type="date" value="${f.next}" ${cs}>`)+frow("calendar","#df8a72","結束日期","選填",`<input id="r11" type="date" value="${f.end||""}" ${cs}>`)+
  `</section><div style="padding:12px 16px 0;font-weight:700;font-size:18px">備註</div><section class="card p" style="margin-top:8px"><textarea id="r8" maxlength="30" style="height:96px;font-size:16px" placeholder="填寫備註" oninput="$('rn').textContent=this.value.length+'/30'">${esc(f.note||"")}</textarea><div style="text-align:right;color:var(--sub)" id="rn">${(f.note||"").length}/30</div></section>`+
  (f.id?`<div style="padding:0 16px 16px"><button class="btn o exp" style="width:100%" onclick="delRec(${f.id})">刪除此週期記帳</button></div>`:"")}
 function ndBad(){return $("r6").value=="nday"&&!(parseInt($("r10").value)>=1)}
 function saveRec(){if(S.rf.kind=="dca")return saveDca();if(ndBad())return toast("請輸入間隔天數");const f=S.rf,tr=f.kind=="trf",amt=+$("r1").value;
  if(!(amt>0))return toast("請輸入金額");
  const acc=+$("r4").value,to=tr?+$("r5").value:null;if(tr&&to==acc)return toast("轉出與轉入帳戶要不同");
- const st=$("r7").value||today(),o={amt,acc,f:$("r6").value,nd:$("r6").value=="nday"?Math.max(1,parseInt($("r10").value)||0):undefined,next:st,day:+st.slice(8),note:$("r8").value.trim(),led:f.led,mem:tr?D.mems[0]:$("r3").value};
+ const st=$("r7").value||today(),end=$("r11").value||undefined;if(end&&end<st)return toast("結束日期要在開始日期之後");const o={amt,acc,end,f:$("r6").value,nd:$("r6").value=="nday"?Math.max(1,parseInt($("r10").value)||0):undefined,next:st,day:+st.slice(8),note:$("r8").value.trim(),led:f.led,mem:tr?D.mems[0]:$("r3").value};
  if(tr){o.type="trf";o.to=to;o.cat=""}else{const[ty,ca]=$("r2").value.split("|");o.type=ty;o.cat=ca}
  if(f.id)Object.assign(D.rec.find(x=>x.id==f.id),o);else D.rec.push({id:rid(),...o});
  runRec();save();pgo("recs")}
