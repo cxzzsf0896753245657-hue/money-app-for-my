@@ -297,7 +297,7 @@ const rid=()=>Date.now()+Math.floor(Math.random()*1e6);
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 let D=null,S={tab:"book",led:"總資產",ym:today().slice(0,7),ct:"exp",sub:"cat",edit:null,f:{},fl:{},rot:0};
 try{D=JSON.parse(localStorage.getItem("mp2"))}catch(e){}
-const APP_VER="2026.12.02q";
+const APP_VER="2026.12.02r";
 // GitHub Actions 每天產生的股價檔（含新加坡股、基金、通膨率）。設定頁沒填網址時就讀這裡。
 const PX_URL="https://raw.githubusercontent.com/cxzzsf0896753245657-hue/money-app-for-my/main/prices.json";
 // 線上更新（僅 App 版）：從 GitHub 讀最新的頁面，有變動就存起來，重新開啟後套用
@@ -596,7 +596,7 @@ function adv(d,f,day,nd){const x=new Date(d+"T00:00");
  else{const m=x.getMonth()+(f=="year"?12:1),y=x.getFullYear(),dim=new Date(y,m+1,0).getDate();x.setTime(new Date(y,m,Math.min(day||new Date(d+"T00:00").getDate(),dim)).getTime())}
  return new Date(x-x.getTimezoneOffset()*6e4).toISOString().slice(0,10)}
 // 定存：補記每月或到期利息，並依到期處理續存／轉帳。td.done 記錄已處理到的日期
-const addM=(d,m)=>{const x=new Date(d+"T00:00"),dd=x.getDate();x.setDate(1);x.setMonth(x.getMonth()+m);x.setDate(Math.min(dd,new Date(x.getFullYear(),x.getMonth()+1,0).getDate()));return new Date(x-x.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+function addM(d,m){const x=new Date(d+"T00:00"),dd=x.getDate();x.setDate(1);x.setMonth(x.getMonth()+m);x.setDate(Math.min(dd,new Date(x.getFullYear(),x.getMonth()+1,0).getDate()));return new Date(x-x.getTimezoneOffset()*6e4).toISOString().slice(0,10)}
 function tdCat(){const L=flat("inc");return(L.find(x=>/利息/.test(x.n))||L.find(x=>x.n=="理財投資")||L[0]||{}).k||""}
 function tdEnd(T){return addM(T.sd,T.m)}
 // 定存：一個定存帳戶可有多筆（a.tds），各自有本金、起存日、期間、利率、領息與到期方式；舊版單筆設定（a.td）自動轉成一筆
