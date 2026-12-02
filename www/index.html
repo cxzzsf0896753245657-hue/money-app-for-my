@@ -295,7 +295,7 @@ const rid=()=>Date.now()+Math.floor(Math.random()*1e6);
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 let D=null,S={tab:"book",led:"總資產",ym:today().slice(0,7),ct:"exp",sub:"cat",edit:null,f:{},fl:{},rot:0};
 try{D=JSON.parse(localStorage.getItem("mp2"))}catch(e){}
-const APP_VER="2026.12.02e";
+const APP_VER="2026.12.02f";
 // GitHub Actions 每天產生的股價檔（含新加坡股、基金、通膨率）。設定頁沒填網址時就讀這裡。
 const PX_URL="https://raw.githubusercontent.com/cxzzsf0896753245657-hue/money-app-for-my/main/prices.json";
 // 線上更新（僅 App 版）：從 GitHub 讀最新的頁面，有變動就存起來，重新開啟後套用
@@ -1320,10 +1320,17 @@ function myAssets(){return Math.round(D.accs.filter(a=>a.st=="on"&&["儲蓄","�
 function myAnnualExp(){const t=today(),a=addD(t,-364),L=D.tx.filter(x=>x.type=="exp"&&!x.adj&&x.date>=a&&x.date<=t);if(!L.length)return 0;const first=L.reduce((m,x)=>x.date<m?x.date:m,t),days=Math.min(365,Math.max(30,daysBetween(first,t)));return Math.round(L.reduce((s,x)=>s+val(x),0)/days*365/1000)/10}
 function myDca(){return Math.round(D.rec.filter(r=>r.dca).reduce((s,r)=>s+r.amt*rate((D.accs.find(a=>a.id==r.acc)||{}).cur)*(fqM(r)||1),0)/100)/100}
 const PF={
- lao:[{k:"age",l:"目前年齡",half:1},{k:"ret",l:"預計退休年齡",half:1},{k:"sal",l:"目前月薪（NTD）",h:"高於勞保投保薪資上限 45,800 的部分，勞保試算以上限為準。"},{k:"svcY",l:"已累積勞保年資（年）",half:1},{k:"svcM",l:"加上（月，0–11）",half:1,h:"可到勞保局 e-Service 查詢實際年資，例如 5 年 8 個月。"},{k:"self",l:"勞退自提比例（%，0–6）",h:"自提部分可從當年度薪資所得中扣除（免稅優惠）。"},{k:"lb",l:"目前勞退個人專戶餘額（NTD，選填）",h:"可到勞保局 e-Service 查詢；不知道就留 0。"},{k:"sg",l:"薪資年成長（%）",half:1},{k:"lr",l:"勞退帳戶年化報酬（%）",half:1}],
- goal:[{k:"age",l:"目前年齡",half:1},{k:"ret",l:"預計退休年齡",half:1},{k:"exp",l:"退休後年支出（萬，今日幣值）",link:"exp",lt:"近一年支出"},{k:"wr",l:"提領率（%）",half:1},{k:"inf",l:"通膨率（%）",half:1,link:"inf",lt:"近一年平均通膨"},{k:"pen",l:"預期勞保＋勞退月領（NTD）",link:"pen",lt:"勞保勞退試算"},{k:"asset",l:"目前累積資產（萬）",link:"asset",lt:"儲蓄與投資帳戶"},{k:"mon",l:"每月投入（萬）",link:"mon",lt:"定期定額合計",half:1},{k:"rr",l:"假設年化報酬（%）",half:1,link:"rr",lt:"你的投資實際年化（資金加權；虧損時以 0% 計）"}],
+ lao:[{k:"bd",l:"出生日期（民國）"},{k:"ret",l:"預計退休年齡"},{k:"sal",l:"目前月薪（NTD）",h:"高於勞保投保薪資上限 45,800 的部分，勞保試算以上限為準。"},{k:"svcY",l:"已累積勞保年資（年）",half:1},{k:"svcM",l:"加上（月，0–11）",half:1,h:"可到勞保局 e-Service 查詢實際年資，例如 5 年 8 個月。"},{k:"self",l:"勞退自提比例（%，0–6）",h:"自提部分可從當年度薪資所得中扣除（免稅優惠）。"},{k:"lb",l:"目前勞退個人專戶餘額（NTD，選填）",h:"可到勞保局 e-Service 查詢；不知道就留 0。"},{k:"sg",l:"薪資年成長（%）",half:1},{k:"lr",l:"勞退帳戶年化報酬（%）",half:1}],
+ goal:[{k:"bd",l:"出生日期（民國）"},{k:"ret",l:"預計退休年齡"},{k:"exp",l:"退休後年支出（萬，今日幣值）",link:"exp",lt:"近一年支出"},{k:"wr",l:"提領率（%）",half:1},{k:"inf",l:"通膨率（%）",half:1,link:"inf",lt:"近一年平均通膨"},{k:"pen",l:"預期勞保＋勞退月領（NTD）",link:"pen",lt:"勞保勞退試算"},{k:"asset",l:"目前累積資產（萬）",link:"asset",lt:"儲蓄與投資帳戶"},{k:"mon",l:"每月投入（萬）",link:"mon",lt:"定期定額合計",half:1},{k:"rr",l:"假設年化報酬（%）",half:1,link:"rr",lt:"你的投資實際年化（資金加權；虧損時以 0% 計）"}],
  adv:[{k:"mcYears",l:"退休期間（年）",half:1},{k:"mcSd",l:"報酬標準差（%）",half:1,h:"股債均衡約 10–12%，全股約 15–18%。"},{k:"mcStart",l:"退休起始資產（萬）",link:"mcStart",lt:"預估退休資產"},{k:"mcWd",l:"年提領金額（萬，退休第一年）",link:"mcWd",lt:"退休時年提領",h:"之後每年隨通膨增加。"}]};
-function planField(f){const p=D.plan,au=autoOn(p,f.k),val=f.k=="svcY"?Math.floor(p.svc+1e-9):f.k=="svcM"?Math.round((p.svc-Math.floor(p.svc+1e-9))*12):p[f.k];
+// 出生日期（民國年）：存成西元 YYYY-MM-DD，年齡每天自動依生日計算
+const ageOn=(bd,t)=>{const y=+t.slice(0,4)-+bd.slice(0,4);return t.slice(5)>=bd.slice(5)?y:y-1};
+function bdField(){const p=D.plan,b=p.bd,ry=b?+b.slice(0,4)-1911:"",m=b?+b.slice(5,7):"",d=b?+b.slice(8):"",inp=(id,v,ph,w)=>`<input type="number" inputmode="numeric" id="${id}" value="${v}" placeholder="${ph}" oninput="bdIn()" style="width:${w}px;flex:none;margin:0;text-align:center">`;
+ return`<div><small style="font-size:13px;color:var(--tx);font-weight:600">出生日期（民國）</small><div style="display:flex;align-items:center;gap:6px;margin:4px 0 2px;flex-wrap:wrap">民國${inp("bdy",ry,"80",64)}年${inp("bdm",m,"5",52)}月${inp("bdd",d,"12",52)}日</div><small class="s" id="bdn">${b?"目前 "+p.age+" 歲，每到生日自動加 1":"還沒填，暫用 "+p.age+" 歲計算；填了之後年齡會每年自動更新"}</small></div>`}
+function bdIn(){const y=+$("bdy").value+1911,m=+$("bdm").value,d=+$("bdd").value,n=$("bdn");if(!(y>1911+0&&y<=+today().slice(0,4)&&m>=1&&m<=12&&d>=1&&d<=31)){if(n)n.textContent="請填完整的民國年、月、日";return}
+ const dt=new Date(y,m-1,d);if(dt.getMonth()!=m-1){if(n)n.textContent="日期不存在，請確認";return}const iso=y+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0"),p=D.plan;if(iso>today()){if(n)n.textContent="出生日期不能晚於今天";return}
+ p.bd=iso;p.age=ageOn(iso,today());delete p.ageAt;if(n)n.textContent="目前 "+p.age+" 歲，每到生日自動加 1";save();autoPlan();plRefresh()}
+function planField(f){if(f.k=="bd")return bdField();const p=D.plan,au=autoOn(p,f.k),val=f.k=="svcY"?Math.floor(p.svc+1e-9):f.k=="svcM"?Math.round((p.svc-Math.floor(p.svc+1e-9))*12):p[f.k];
  const note=f.link?(au?"自動："+(f.link=="inf"?(D.cpi?D.cpi.y+" 年台灣平均通膨":"尚未取得資料，暫用你填的值"):f.lt):"手動輸入中"):"";
  return`<div><div class="tr" style="gap:6px"><small style="font-size:13px;color:var(--tx);font-weight:600">${f.l}</small>${f.link?`<button class="atg ${au?"on":""}" data-al="${f.k}" onclick="planAuto('${f.k}')" aria-label="切換自動帶入">${au?"自動":"手動"}</button>`:""}</div><input type="number" inputmode="decimal" step="any" data-k="${f.k}" aria-label="${f.l}" value="${val}" oninput="planIn(this,1)" style="margin:4px 0 2px"><small class="s">${note}${f.h?(note?"・":"")+f.h:""}</small></div>`}
 function planBody(L){let h="";for(let i=0;i<L.length;i++){const f=L[i];if(f.half&&L[i+1]&&L[i+1].half){h+=`<div class="f2" style="margin-top:10px;align-items:start">${planField(f)}${planField(L[i+1])}</div>`;i++}else h+=`<div style="margin-top:10px">${planField(f)}</div>`}return h}
@@ -1401,7 +1408,9 @@ function autoVal(k,p){let v;if(k=="inf"||k=="mcInf")return D.cpi?D.cpi.v:undefin
  else if(k=="mcStart")v=Math.round(Math.max(0,calcGap(p).projInv)*10)/10;else if(k=="mcWd"){const g=calcGap(p);v=Math.round(Math.max(0,g.expRet-p.pen*12/10000)*10)/10}
  return v}
 // 年齡每滿一年自動加 1（以設定年齡的那天起算）；還沒退休時勞保年資也一起加
-function planAge(){const p=D.plan;if(!p||!(p.age>0))return 0;const t=today();if(!p.ageAt){p.ageAt=t;return 1}const n=Math.floor(daysBetween(p.ageAt,t)/365.25);if(n<1)return 0;
+function planAge(){const p=D.plan;if(!p)return 0;const t=today();
+ if(p.bd){const na=ageOn(p.bd,t);if(na==p.age)return 0;const w=Math.max(0,Math.min(na,p.ret||0)-Math.min(p.age||0,p.ret||0));if(na>p.age&&p.svc!=null&&w>0)p.svc=Math.round((p.svc+w)*1000)/1000;p.age=na;return 1}
+ if(!(p.age>0))return 0;if(!p.ageAt){p.ageAt=t;return 1}const n=Math.floor(daysBetween(p.ageAt,t)/365.25);if(n<1)return 0;
  const w=Math.max(0,Math.min(n,(p.ret||0)-p.age));p.age+=n;if(p.svc!=null&&w>0)p.svc=Math.round((p.svc+w)*1000)/1000;p.ageAt=(+p.ageAt.slice(0,4)+n)+p.ageAt.slice(4).replace("-02-29","-02-28");return 1}
 function autoPlan(skipEl){const p=D.plan;p.auto=p.auto||{};let ch=!!planAge();
  AUTOK.forEach(k=>{if(!autoOn(p,k))return;let v;try{v=autoVal(k,p)}catch(e){return}
