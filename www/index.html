@@ -297,7 +297,7 @@ const rid=()=>Date.now()+Math.floor(Math.random()*1e6);
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 let D=null,S={tab:"book",led:"總資產",ym:today().slice(0,7),ct:"exp",sub:"cat",edit:null,f:{},fl:{},rot:0};
 try{D=JSON.parse(localStorage.getItem("mp2"))}catch(e){}
-const APP_VER="2026.12.02s";
+const APP_VER="2026.12.02t";
 // GitHub Actions 每天產生的股價檔（含新加坡股、基金、通膨率）。設定頁沒填網址時就讀這裡。
 const PX_URL="https://raw.githubusercontent.com/cxzzsf0896753245657-hue/money-app-for-my/main/prices.json";
 // 線上更新（僅 App 版）：從 GitHub 讀最新的頁面，有變動就存起來，重新開啟後套用
@@ -668,7 +668,7 @@ function saveRec(){if(S.rf.kind=="dca")return saveDca();if(ndBad())return toast(
  if(tr){o.type="trf";o.to=to;o.cat=""}else{const[ty,ca]=$("r2").value.split("|");o.type=ty;o.cat=ca}
  if(f.id)Object.assign(D.rec.find(x=>x.id==f.id),o);else D.rec.push({id:rid(),...o});
  runRec();save();pgo("recs")}
-function delRec(id){const r=D.rec.find(x=>x.id==id),g=r?recG(r):null;D.rec=D.rec.filter(x=>x.id!=id&&recG(x)!=g);save();pgo("recs")}
+function delRec(id){const r=D.rec.find(x=>x.id==id),g=r?recG(r):null;D.rec=D.rec.filter(x=>x.id!=id&&recG(x)!=g);if(r&&!r.dca&&r.type=="exp"){const n=recName(r);if(!D.rec.some(x=>!x.dca&&recName(x)==n)){const b=bpLive();b.fixed=b.fixed.filter(x=>x.n!=n)}}save();pgo("recs")}
 function openFx(){const K=["TWD",...Object.keys(D.rates)];pane("貨幣/匯率",`<input id="x1" aria-label="金額" type="number" inputmode="decimal" value="100" oninput="fxc()"><div class="f2"><select id="x2" onchange="fxc()">${opt(K.map(k=>[k,k]),"USD")}</select><select id="x3" onchange="fxc()">${opt(K.map(k=>[k,k]),"TWD")}</select></div><div id="x4" style="font-size:28px;font-weight:700;color:var(--pri);padding:8px 0"></div><div class="tr" style="margin-top:8px"><b>匯率（1 單位 = ? TWD）</b><button class="pill" onclick="refFx()">立即更新</button></div><small class="s" style="margin-bottom:8px">最後更新：${D.fxDate||"尚未更新"}。每天開啟 app 時自動更新，手動修改的數值會被覆蓋。</small>`+Object.entries(D.rates).map(([k,v])=>`<div class="tr"><span>${k}</span><input style="width:130px" type="number" step="any" value="${v}" onchange="D.rates['${k}']=+this.value||1;save();fxc()"></div>`).join("")+`<div class="f2"><input id="x5" placeholder="新增幣別，如 CAD"><button class="btn o" onclick="addFx()">新增</button></div><small class="s" style="margin-top:8px">匯率資料來源：<a href="https://www.exchangerate-api.com" target="_blank" rel="noopener" style="color:var(--pri)">ExchangeRate-API</a></small>`);fxc()}
 async function updFx(force){
  if(!force&&D.fxDate==today())return"skip";
@@ -899,7 +899,7 @@ const bpN=b=>{b.inc=b.inc||{amt:0,auto:true};["fixed","daily","annual","inv"].fo
 function bpLive(){D.bp=D.bp||{};return bpN(D.bp)}
 // 每個月的預算各自保留一份（D.bph["YYYY-MM"]）：當月隨設定更新，月份過了就固定；過去月份第一次被打開時，用當下的設定建立一份，之後只改得到那個月
 function bpPast(){const m=bpRef().slice(0,7);return m<today().slice(0,7)?m:null}
-function bpSnapOf(){const b=bpLive(),cp=JSON.parse(JSON.stringify(b)),au=k=>bpAuto(k).map(x=>({id:rid(),n:x.n,amt:x.amt,a:1,...(x.to?{to:x.to}:{}),...(x.cat?{cat:x.cat}:{})}));cp.fixed=[...au("fixed"),...cp.fixed];cp.inv=[...au("inv"),...cp.inv];return cp}
+function bpSnapOf(){const b=bpLive(),cp=JSON.parse(JSON.stringify(b)),au=k=>bpAuto(k).map(x=>({id:rid(),n:x.n,amt:x.amt,a:1,...(x.to?{to:x.to}:{}),...(x.cat?{cat:x.cat}:{})}));const fa=au("fixed"),ia=au("inv"),fn=new Set(fa.map(x=>x.n)),inn=new Set(ia.map(x=>x.n));cp.fixed=[...fa,...cp.fixed.filter(x=>!fn.has(x.n))];cp.inv=[...ia,...cp.inv.filter(x=>!inn.has(x.n)&&!/^定期定額・/.test(x.n||""))];return cp}
 function bpTouch(){const m=today().slice(0,7);D.bph=D.bph||{};const o=D.bph[m],n=bpSnapOf(),strip=x=>JSON.stringify(x,(k,v)=>k=="id"?undefined:v);if(!o||strip(o)!==strip(n))D.bph[m]=n}
 function bpD(){const m=bpPast();if(!m)return bpLive();D.bph=D.bph||{};if(!D.bph[m]){D.bph[m]=bpSnapOf();setTimeout(save,0)}return bpN(D.bph[m])}
 const rnd100=v=>Math.round(v/100)*100,rnd1k=v=>Math.round(v/1000)*1000;
@@ -911,7 +911,8 @@ const bpBk=()=>({bk:S.page||null,by:scrollY});
 function bpAcc(id){S.pfrom=null;S.page={t:"accd",id,v:"chart",ct:"ast",...bpBk()};render();scrollTo(0,0)}
 function bpCat(cat){const r=bpRef(),Y=S.bpv=="y",a=Y?r.slice(0,4)+"-01-01":r.slice(0,8)+"01",z=Y?r.slice(0,4)+"-12-31":addD(r.slice(0,7)==today().slice(0,7)?today():r.slice(0,8)+"28",0);
  const[y,m]=r.split("-").map(Number),end=Y?z:r.slice(0,8)+String(new Date(y,m,0).getDate()).padStart(2,"0");S.page={t:"ctx",ct:"exp",sub:"cat",k:cat,s:null,cr:{a,z:end},...bpBk()};render();scrollTo(0,0)}
-function bpL(k){if(bpPast())return bpD()[k];const A=bpAuto(k),b=bpD(),an=new Set(A.map(x=>x.n));if(A.length&&b[k].some(x=>an.has(x.n))){b[k]=b[k].filter(x=>!an.has(x.n));save()}return[...A,...b[k]]}
+// 本月：與自動項目同名的手動項目移除；投資裡「定期定額・」開頭的手動項目一律由自動項目取代（定期定額刪除後不殘留）
+function bpL(k){if(bpPast())return bpD()[k];const A=bpAuto(k),b=bpD(),an=new Set(A.map(x=>x.n)),bad=x=>an.has(x.n)||(k=="inv"&&/^定期定額・/.test(x.n||""));if(b[k].some(bad)){b[k]=b[k].filter(x=>!bad(x));save()}return[...A,...b[k]]}
 // 圖表的「預算」分頁跟著上方選的期間算（期間結束日，最晚到今天）；其他地方用今天
 function bpRef(){const t=today();if(S.tab=="cht"&&!S.page&&S.ct=="bud"&&S.cr&&S.cr.z){const z=S.cr.z<t?S.cr.z:t;return S.cr.a&&S.cr.a>z?S.cr.a:z}return t}
 const bpML=()=>{const r=bpRef(),t=today();return r.slice(0,7)==t.slice(0,7)?"本月":+r.slice(5,7)+" 月"},bpYL=()=>{const r=bpRef();return r.slice(0,4)==today().slice(0,4)?"今年":r.slice(0,4)+" 年"};
