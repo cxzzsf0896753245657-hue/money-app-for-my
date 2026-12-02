@@ -56,7 +56,7 @@ def _d(ts, off=0):
 
 def history(mk, sym, today):
     """用 Yahoo 抓近 5 年每日資料（含還原股價與配息），算出：
-    h     近 6 個月每日收盤價（定期定額依扣款日換算股數用）
+    h     近 6 個月每日、更早到 5 年每週收盤價（定期定額依扣款日換算股數用）
     perf  近 1／3／5 年年化報酬（%，已含配息再投入）
     div   最近一次除息、近 12 個月配息與殖利率、預估下次除息日
     抓不到回傳 None。"""
@@ -73,7 +73,15 @@ def history(mk, sym, today):
             if not rows:
                 continue
             td = datetime.date.fromisoformat(today)
-            h = {d.isoformat(): round(c, 4) for d, c, _ in rows if (td - d).days <= 190}
+            # 近 190 天每日；更早（最多 5 年）每週留最後一個交易日，讓 app 補記過去的定期定額也找得到價格
+            h, wk = {}, {}
+            for d, c, _ in rows:
+                if (td - d).days <= 190:
+                    h[d.isoformat()] = round(c, 4)
+                else:
+                    wk[d.isocalendar()[:2]] = (d, c)
+            for d, c in wk.values():
+                h[d.isoformat()] = round(c, 4)
             perf = {}
             last_d, _, last_a = rows[-1]
             for n in (1, 3, 5):

@@ -298,7 +298,7 @@ const rid=()=>Date.now()+Math.floor(Math.random()*1e6);
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 let D=null,S={tab:"book",led:"總資產",ym:today().slice(0,7),ct:"exp",sub:"cat",edit:null,f:{},fl:{},rot:0};
 try{D=JSON.parse(localStorage.getItem("mp2"))}catch(e){}
-const APP_VER="2026.12.03e";
+const APP_VER="2026.12.03g";
 // GitHub Actions 每天產生的股價檔（含新加坡股、基金、通膨率）。設定頁沒填網址時就讀這裡。
 const PX_URL="https://raw.githubusercontent.com/cxzzsf0896753245657-hue/money-app-for-my/main/prices.json";
 // 線上更新（僅 App 版）：從 GitHub 讀最新的頁面，有變動就存起來，重新開啟後套用
@@ -1258,7 +1258,9 @@ function groupXirr(L){const F=[];L.forEach(a=>F.push(...accFlows(a,rate(a.cur)))
 // 單一持股的資金加權年化：每次定期定額照實際日期投入；成本中定期定額解釋不了的部分視為首次買入日投入；期末＝市值＋待買進
 function holdFlows(h,a){const cv=hconv(h,a),F=[],nm="定期定額 "+(h.n||h.sym);
  (h.dl||[]).filter(q=>!q.est).forEach(q=>F.push([q.d,-q.a,"定期定額（不扣款）"]));
- D.tx.forEach(x=>{if(x.type=="trf"&&x.to==a.id&&x.acc!=a.id&&(x.hid==h.id||(x.hid==null&&(x.note||"").includes(nm))))F.push([x.date,-x.amt*rate(x.cur)/rate(a.cur),"定期定額"])});
+ // 扣款帳戶的定期定額：新紀錄有 hid；舊紀錄用備註或「同扣款帳戶、同金額、同扣款日」對應
+ const RD=D.rec.filter(r=>r.dca&&r.acc&&r.to==a.id&&r.hid==h.id),mt=x=>RD.some(r=>x.acc==r.acc&&Math.abs(x.amt-r.amt)<.01&&(r.f!="month"||+x.date.slice(8)==dOf(r)||x.date.slice(8)>="28"));
+ D.tx.forEach(x=>{if(x.type=="trf"&&x.to==a.id&&x.acc!=a.id&&(x.hid==h.id||(x.hid==null&&((x.note||"").includes(nm)||mt(x)))))F.push([x.date,-x.amt*rate(x.cur)/rate(a.cur),"定期定額"])});
  const pend=pendAmt(h)*cv,cb=h.cost*cv+pend;let S=-F.reduce((s,x)=>s+x[1],0);
  // 「不扣款」定期定額以前的扣款：依設定的開始日（沒有就首次買入日）往回取，取到持股成本為止
  const K=[];D.rec.filter(r=>r.dca&&!r.acc&&r.to==a.id&&r.hid==h.id&&r.amt>0&&r.next).forEach(r=>{const st=r.sd||h.bd;if(!st)return;let d=r.f=="month"?firstOn(st,r.day||+r.next.slice(8)):st,n=0;while(d<r.next&&(!r.end||d<=r.end)&&n++<600){if(!(h.dl||[]).some(q=>!q.est&&q.r==r.id&&q.d==d))K.push([d,r.amt]);d=adv(d,r.f,r.day,r.nd)}});
@@ -1288,7 +1290,7 @@ function editHold(aid,hid){const a=D.accs.find(x=>x.id==aid),h=hid?(a.hold||[]).
   const sym=normSym(gv("v1"),gv("v2")),sh=+gv("v4"),cost=+gv("v5");if(!sym||!(sh>0)||!(cost>=0)||gv("v5")===""){toast("請填代號、股數與總成本");return false}
   const o={mk:gv("v1"),sym,n:gv("v3"),sh,cost,bd:gv("v7")||""};const pv=gv("v6");if(pv!=="")o.p=+pv;a.hold=a.hold||[];
   if(h)Object.assign(h,o);else a.hold.push({id:rid(),...o});rebuildDl(a);
-  if(o.mk!="man")setTimeout(()=>updPrices(true).then(()=>{render();if(D.pxErr)toast("抓不到："+D.pxErr)}),0)})}
+  if(o.mk!="man")setTimeout(()=>{updPrices(true).then(()=>{render();if(D.pxErr)toast("抓不到："+D.pxErr)});if(ghTok())ghSync(1)},0)})}
 // 清除還沒成交的定期定額（例如誤補了過去的扣款）：一併移除那幾天的投入紀錄
 function clrPend(aid,hid){const a=D.accs.find(x=>x.id==aid),h=(a.hold||[]).find(x=>x.id==hid);if(!h||!confirm("清除待買進？這些扣款不會再買進，也不算投入。"))return;const ds=new Set((h.pl||[]).map(x=>x.d));h.pl=[];delete h.pend;if(h.dl)h.dl=h.dl.filter(q=>q.est||!ds.has(q.d));save();closeM();render();toast("已清除待買進")}
 function delHold(aid,hid){const a=D.accs.find(x=>x.id==aid);a.hold=(a.hold||[]).filter(x=>x.id!=hid);D.rec=D.rec.filter(r=>!(r.dca&&r.to==aid&&r.hid==hid));rebuildDl(a);save();closeM();render()}
@@ -1306,6 +1308,7 @@ async function updPrices(force){
  const hs=D.accs.flatMap(a=>(a.hold||[]).filter(h=>h.mk!="man"));hs.forEach(h=>{h.sym=normSym(h.mk,h.sym)});const pendN=hs.filter(h=>h.pl&&h.pl.length).length;if(!hs.length)return"none";if(!force&&D.pxDate==today()&&!pendN)return"skip";
  const map={};let src=[];const errs=[];
  for(const u of ["prices.json",D.pxUrl||PX_URL].filter(Boolean)){try{const r=await fetch(u+(u.includes("?")?"&":"?")+"_="+Date.now(),{cache:"no-store"});if(r.ok){const j=await r.json();Object.assign(map,j.prices||{});if(Object.keys(j.prices||{}).length)src.push("prices.json "+(j.updated||""))}}catch(e){}}
+ if(Object.keys(map).length)D.pxHave=Object.fromEntries(Object.keys(map).map(k=>[k,1]));
  const miss=m=>hs.some(h=>h.mk==m&&!map[h.sym]),num=v=>parseFloat(String(v==null?"":v).replace(/,/g,""));
  if(miss("tw")){try{const j=await(await fetch("https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL")).json();j.forEach(x=>{const p=num(x.ClosingPrice),c=num(x.Change);if(p&&!map[x.Code])map[x.Code]={p,pv:isNaN(c)?undefined:p-c,d:today()}});src.push("證交所")}catch(e){}}
  if(miss("tw")){try{const j=await(await fetch("https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes")).json();j.forEach(x=>{const c=x.SecuritiesCompanyCode||x.Code,p=num(x.Close||x.ClosingPrice),g=num(x.Change);if(c&&p&&!map[c])map[c]={p,pv:isNaN(g)?undefined:p-g,d:today()}});src.push("櫃買中心")}catch(e){}}
@@ -1338,8 +1341,24 @@ async function yInfo(h){const td=today(),dd=(a,b)=>Math.round((new Date(a+"T00:0
   return{perf:Object.keys(perf).length?perf:null,dv}}
  return null}
 async function twEx(){try{const j=await(await fetch("https://openapi.twse.com.tw/v1/exchangeReport/TWT48U_ALL")).json(),o={};(Array.isArray(j)?j:[]).forEach(x=>{const m=/^(\d{2,3})(\d{2})(\d{2})$/.exec(String(x.Date||"").trim());if(x.Code&&m&&String(x.Exdividend||"").includes("息")){const a=parseFloat(String(x.CashDividend||"").replace(/,/g,""));o[x.Code]={d:(+m[1]+1911)+"-"+m[2]+"-"+m[3],...(a>0?{a}:{}),est:false}}});return o}catch(e){return null}}
-function openSyms(){const L=[...new Set(D.accs.flatMap(a=>(a.hold||[]).filter(h=>h.mk!="man").map(h=>h.mk+":"+normSym(h.mk,h.sym))))].join("\n");
- pane("股價自動更新",`${tip("網頁版受瀏覽器限制，不一定能直接向股市網站抓價。建議用 GitHub Actions 每天抓一次，存成 prices.json 放在 index.html 旁邊，app 開啟時會自動讀取；台股另外會嘗試直接連證交所與櫃買中心（可能被瀏覽器擋下）。")}<b>symbols.txt 內容（複製到你的 repo）</b><textarea id="sy" readonly>${esc(L||"（還沒有台股、美股、新加坡股或基金持股）")}</textarea><button class="btn" onclick="$('sy').select();try{document.execCommand('copy');toast('已複製')}catch(x){}">複製</button><b style="display:block;margin-top:12px">股價檔網址（選填，手機 App 版用）</b><input id="pxu" placeholder="預設：本專案 GitHub 的 prices.json" value="${esc(D.pxUrl||"")}" onchange="D.pxUrl=this.value.trim();save();toast('已儲存')">${tip("手機 App 版開啟時會讀取這個網址的 prices.json；台股、美股、新加坡股、基金也會直接連線抓價。設定步驟請看專案裡的 README。","","margin-top:2px")}`)}
+const GH_REPO="cxzzsf0896753245657-hue/money-app-for-my";
+const mySyms=()=>[...new Set(D.accs.flatMap(a=>(a.hold||[]).filter(h=>h.mk!="man"&&h.sym).map(h=>h.mk+":"+normSym(h.mk,h.sym))))];
+const ghTok=()=>{try{return localStorage.getItem("gh_tok")||""}catch(e){return""}};
+const b64e=t=>btoa(String.fromCharCode(...new TextEncoder().encode(t))),b64d=b=>new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g,"")),c=>c.charCodeAt(0)));
+// 把持股代號加進 GitHub 上的 symbols.txt，再觸發每日股價更新（需要使用者自己的 GitHub token，只存在這支手機）
+async function ghSync(quiet){const tk=ghTok();if(!tk){if(!quiet)toast("請先貼上 GitHub token");return 0}
+ const H={Authorization:"Bearer "+tk,Accept:"application/vnd.github+json"},U="https://api.github.com/repos/"+GH_REPO;
+ try{const r=await fetch(U+"/contents/symbols.txt",{headers:H,cache:"no-store"});if(!r.ok)throw r.status;const j=await r.json(),txt=b64d(j.content),have=new Set(txt.split("\n").map(x=>x.trim().toLowerCase()).filter(x=>x&&!x.startsWith("#"))),add=mySyms().filter(x=>!have.has(x.toLowerCase()));
+  if(add.length){const nt=txt.replace(/\n*$/,"\n")+add.join("\n")+"\n",w=await fetch(U+"/contents/symbols.txt",{method:"PUT",headers:H,body:JSON.stringify({message:"app: 新增代號 "+add.join(" "),content:b64e(nt),sha:j.sha})});if(!w.ok)throw w.status}
+  const q=await fetch(U+"/actions/workflows/update-prices.yml/dispatches",{method:"POST",headers:H,body:JSON.stringify({ref:"main"})});
+  if(!quiet)toast(add.length?"已加入 "+add.join("、")+(q.ok?"，雲端約 1 分鐘後更新":"，下個交易日 16:30 更新"):(q.ok?"代號都已在雲端，已要求重新抓價":"代號都已在雲端"));return 1}
+ catch(e){if(!quiet)toast(e==401||e==403?"token 無效或權限不足":e==404?"找不到 repo 或沒有權限":"同步失敗，請確認網路");return 0}}
+function openSyms(){const L=mySyms(),px=D.pxHave||{};
+ pane("雲端股價",`<p style="margin:0 0 8px;color:var(--sub)">雲端每個交易日 16:30 抓一次股價（含新加坡股、美股、基金與 5 年歷史），手機抓不到時用它。</p>`+
+ `<section class="card" style="margin:0 0 12px;padding:4px 16px">${L.length?L.map(x=>`<div class="tr" style="padding:8px 0;border-bottom:1px solid var(--line)"><span>${esc(x)}</span><small class="${px[x.split(":")[1]]?"inc":"s"}">${px[x.split(":")[1]]?"雲端有":"雲端還沒有"}</small></div>`).join(""):`<small class="s">還沒有可自動更新的持股</small>`}</section>`+
+ `<b>GitHub token</b><input id="ght" type="password" autocomplete="off" placeholder="貼上 token（只存在這支手機）" value="${esc(ghTok())}" onchange="try{localStorage.setItem('gh_tok',this.value.trim())}catch(e){}"><button class="btn" style="width:100%;margin-top:8px" onclick="try{localStorage.setItem('gh_tok',$('ght').value.trim())}catch(e){}ghSync()">同步代號到雲端</button>`+
+ tip("取得 token：GitHub 右上頭像 → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token。Repository access 只選 money-app-for-my；Permissions 開 Contents 和 Actions 的 Read and write。設好之後，新增持股時會自動同步。","怎麼取得 token","margin-top:8px")+
+ `<details class="tip" style="margin-top:8px"><summary>${TIPI}手動方式</summary><div>把下面內容貼到 repo 的 symbols.txt：<textarea id="sy" readonly style="margin-top:6px">${esc(L.join("\n"))}</textarea><b style="display:block;margin-top:8px">股價檔網址（選填）</b><input id="pxu" placeholder="預設：本專案 GitHub 的 prices.json" value="${esc(D.pxUrl||"")}" onchange="D.pxUrl=this.value.trim();save();toast('已儲存')"></div></details>`)}
 function pgRecDca(){const f=S.rf,mo=f.f=="month",hs=allHolds(),A=D.accs.filter(a=>a.st!="off"&&!HT.includes(a.t)||a.id==f.acc),cs='style="width:50%;text-align:right;border:0;background:transparent;margin:0;padding:0"';
  const frow=(i,c,l,sb,ctl,id)=>`<label class="row" style="padding:8px 16px">${tl(i,c,40)}<div class="m"><div>${l}</div>${sb?`<small id="${id}">${sb}</small>`:""}</div>${ctl}</label>`,ac=D.accs.find(a=>a.id==(f.acc||+String(f.hid||"").split("|")[0]))||{},cu=ac.cur||"TWD";
  return pbar("建立定期定額","chevron-left",ib("check","saveRec()","儲存"),"pgo('recs')")+`<div style="padding:8px 16px 0;font-size:20px;font-weight:700">計劃 <small style="font-weight:400;color:var(--sub);font-size:14px">定期定額</small></div><section class="card" style="padding:0;margin-top:8px">`+
