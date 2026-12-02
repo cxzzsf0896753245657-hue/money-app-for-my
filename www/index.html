@@ -297,7 +297,7 @@ const rid=()=>Date.now()+Math.floor(Math.random()*1e6);
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 let D=null,S={tab:"book",led:"總資產",ym:today().slice(0,7),ct:"exp",sub:"cat",edit:null,f:{},fl:{},rot:0};
 try{D=JSON.parse(localStorage.getItem("mp2"))}catch(e){}
-const APP_VER="2026.12.02t";
+const APP_VER="2026.12.02u";
 // GitHub Actions 每天產生的股價檔（含新加坡股、基金、通膨率）。設定頁沒填網址時就讀這裡。
 const PX_URL="https://raw.githubusercontent.com/cxzzsf0896753245657-hue/money-app-for-my/main/prices.json";
 // 線上更新（僅 App 版）：從 GitHub 讀最新的頁面，有變動就存起來，重新開啟後套用
@@ -312,8 +312,6 @@ async function otaCheck(manual){if(!isApp()){if(manual)toast("網頁版每次開
  catch(e){if(manual)toast("檢查更新失敗，請確認網路")}}
 setTimeout(()=>{try{localStorage.removeItem("ota_try")}catch(e){}otaCheck()},4000);
 try{const ov=localStorage.getItem("mp_ver");if(ov!==APP_VER){const raw=localStorage.getItem("mp2");if(raw){localStorage.setItem("mp2_bak",raw);localStorage.setItem("mp2_bak_ver",ov||"舊版")}localStorage.setItem("mp_ver",APP_VER)}}catch(e){}
-if(!D){if(window.Capacitor){D={leds:[{n:"日用總資產",i:"notebook"}],mems:["自己"],budget:0,accs:[{id:1,n:"現金",t:"現金",init:0}],tx:[]};fix()}else seed()}else fix();
-updFx();updPrices();updCpi();
 function save(){try{bpTouch()}catch(e){}clearTimeout(save.t);save.t=setTimeout(schedLow,1500);try{localStorage.setItem("mp2",JSON.stringify(D))}catch(e){}
  try{const P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Preferences;if(P){clearTimeout(window.__pt);window.__pt=setTimeout(()=>{try{P.set({key:"mp2",value:JSON.stringify(D)})}catch(e){}},600)}}catch(e){}}
 function seedMore(){const ad=(x,n)=>{const d=new Date(x+"T00:00");d.setDate(d.getDate()+n);return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};let k=1000,r=7;const R=()=>(r=(r*9301+49297)%233280)/233280,L="日用總資產",t0=today(),T=(date,type,cat,amt,acc,note,mem,to)=>D.tx.push({id:++k,time:"12:00:00",date,type,cat,amt,acc,mem:mem||"自己",led:L,note:note||"",cur:(D.accs.find(x=>x.id==acc)||{}).cur||"TWD",...(to?{to}:{})});
@@ -579,7 +577,7 @@ function openAcc(){form("新增帳戶",accF(null),()=>{if(!gv("v1"))return false
 function openMem(){form("新增成員",`<small class="s">目前：${D.mems.map(esc).join("、")}</small><input id="v1" placeholder="成員名稱">`,()=>{if(!gv("v1"))return false;D.mems.push(gv("v1"))})}
 function ntRow(k,t,d){const off=D.ui&&D.ui[k];return`<button class="row" onclick="uiFix();D.ui.${k}=!D.ui.${k};save();openSet()">${tl("bell","#c9a04a")}<div class="m"><div>${t}</div><small>${d}</small></div><b style="color:${off?"var(--sub)":"var(--pri)"}">${off?"已關閉":"已開啟"}</b></button>`}
 function openSet(){pane("設定",`<div class="pkg" style="padding:4px 2px">App 更新</div><section class="card" style="margin:0 0 16px;padding:0 16px"><button class="row" onclick="otaCheck(true)">${tl("cloud-upload","#4a9f85")}<div class="m"><div>檢查更新</div><small>目前版本 ${APP_VER}${window.__otaOn?"（線上更新）":""}・開啟 App 時也會自動檢查</small></div></button></section>`+`<div class="pkg" style="padding:4px 2px">手機通知（僅 App 版）</div><section class="card" style="margin:0 0 16px;padding:0 16px">${ntRow("lowOff","扣款餘額不足","固定收支、定期定額扣款前 3 天早上 9 點")}${ntRow("ccOff","信用卡帳單結帳","結帳日隔天早上 9 點，提醒本期消費與繳款日")}</section><div class="pkg" style="padding:4px 2px">資料</div><p style="color:var(--sub);margin:4px 0 12px">重設會刪除目前所有記錄。</p><div class="f2"><button class="btn o" onclick="seed();save();closeM();render()">載入範例資料</button><button class="btn o" onclick="clr()">清空全部</button></div>`)}
-function openSearch(){pane("紀錄搜尋",`<input id="q" placeholder="搜尋備註、分類、金額" oninput="doSearch()"><div id="qr"></div>`);setTimeout(()=>$("q").focus(),50)}
+function openSearch(){pane("紀錄搜尋",`<input id="q" placeholder="搜尋備註、分類、金額" oninput="doSearch()"><div id="qr"></div>`);setTimeout(()=>{const q=$("q");if(q)q.focus()},50)}
 function doSearch(){const q=$("q").value.trim().toLowerCase();if(!q){$("qr").innerHTML="";return}
  const R=D.tx.filter(t=>!t.adj&&(t.note+t.cat+t.amt+t.mem).toLowerCase().includes(q)).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,40);
  $("qr").innerHTML=R.length?R.map(t=>{const c=fnd(t.type,t.cat);return`<div class="row">${tl(c.i,c.c)}<div class="m"><div>${esc(c.n)}${t.note?"・"+esc(t.note):""}</div><small>${t.date}</small></div><b class="${t.type}">${fmtC(t.amt,t.cur)}</b></div>`}).join(""):empty("search","找不到符合的記錄")}
@@ -812,7 +810,8 @@ function pgAcc_(){
  return h+Object.keys(g).sort().reverse().map(d=>{let ii=0,ee=0;g[d].forEach(t=>{if(t.type=="trf"||t.adj)return;const x=dl(t,a.id);x>0?ii+=x:ee-=x});const w="日一二三四五六"[new Date(d+"T00:00").getDay()];
   return`<section class="card"><div class="dh"><b>${+d.slice(5,7)} 月 ${+d.slice(8)} 日　週${w}</b><span style="font-size:12px">支出 ${fmtC(ee,a.cur)}　收入 ${fmtC(ii,a.cur)}</span></div>`+g[d].map(t=>{const c=fnd(t.type,t.cat),x=dl(t,a.id),f=t.type=="trf";return`<button class="row" onclick="openAdd(${t.id})">${tl(c.i,c.c)}<div class="m"><div>${f?"轉帳":esc(c.n)}${t.note?"・"+esc(t.note):""}</div><small>${f?esc(accN(t.acc))+" → "+esc(accN(t.to)):esc(t.mem)+"・"+esc(t.led)}</small></div><div class="r"><b class="${x>=0?"inc":"exp"}">${x>=0?"+":"-"}${fmtC(Math.abs(x),a.cur)}</b>餘額 ${fmtC(rb[t.id],a.cur)}</div></button>`}).join("")+`</section>`}).join("")}
 function editAcc(id){const a=D.accs.find(x=>x.id==id);form("編輯帳戶",accF(a,1),()=>{if(!gv("v1"))return false;a.n=gv("v1");a.t=gv("v2");if(gv("v6"))a.g=gv("v6");else delete a.g;a.st=gv("v5");if($("v10")){const av=+gv("v10");if(av>0)a.avg=av;else delete a.avg}ccSave(a);const nb=+gv("v3")||0,df=Math.round((nb-bal(a))*1000)/1000;if(Math.abs(df)>=0.001){const ty=df>0?"inc":"exp",c="";D.tx.push({id:rid(),time:new Date().toTimeString().slice(0,8),date:today(),type:ty,cat:c,amt:Math.abs(df),acc:a.id,mem:D.mems[0],led:S.led!="總資產"?S.led:(D.leds[0]||{n:"日用總資產"}).n,note:"餘額校正",cur:a.cur||"TWD",adj:1})}})}
-function delAcc(id){if(D.tx.some(t=>t.acc==id)){toast("此帳戶已有記錄，無法刪除");return}D.accs=D.accs.filter(x=>x.id!=id);S.page=null;save();closeM();render()}
+function delAcc(id){if(D.tx.some(t=>t.acc==id||t.to==id)){toast("此帳戶已有記錄，無法刪除");return}if(D.rec.some(r=>r.acc==id||r.to==id)){toast("此帳戶還有週期記帳或定期定額，請先刪除");return}
+ D.accs.forEach(a=>(a.tds||[]).forEach(T=>{if(T.to==id)T.to=null}));(D.buds||[]).forEach(b=>{if(Array.isArray(b.accs))b.accs=b.accs.filter(x=>x!=id)});D.accs=D.accs.filter(x=>x.id!=id);S.page=null;save();closeM();render()}
 
 function parseCsv(t){const R=[];let r=[],f="",q=false;t=t.replace(/^\uFEFF/,"");for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}else if(c=='"')q=true;else if(c==","){r.push(f);f=""}else if(c=="\n"||c=="\r"){if(c=="\r"&&t[i+1]=="\n")i++;r.push(f);R.push(r);r=[];f=""}else f+=c}if(f!=""||r.length){r.push(f);R.push(r)}return R}
 const GMAP={"飲食":"飲食","外食":"飲食","吃飯":"飲食","買菜":"飲食","飲料點心":"飲食","營養品":"飲食","保健食品":"飲食","交通":"交通","定期票":"交通","機車":"交通","悠遊卡/一卡通":"交通","娛樂":"娛樂","遊戲":"娛樂","雜貨娛樂":"娛樂","雜貨購物":"娛樂","美妝保養":"娛樂","美妝美容":"娛樂","美容":"娛樂","衣服飾品":"娛樂","衣服美容":"娛樂","服飾":"娛樂","衣服":"娛樂","書":"娛樂","社交":"娛樂","其他(日用/娛樂/美妝)":"娛樂","生活用品":"生活","日用":"生活","家庭用品":"生活","住房物業":"生活","房租":"生活","水電":"生活","捐款":"生活","稅金":"生活","寵物":"寵物","飼料":"寵物","貓砂":"寵物","投資":"金融","存款":"金融","旅行":"旅行","代購":"代購","父母":"父母","孝親費":"父母","禮物":"父母","醫療":"醫療","通信":"通訊","手機月費":"通訊","教育":"教育","投資學習":"教育","其他":"其他"};
@@ -1388,7 +1387,7 @@ function calcMc(p,sims){sims=sims||1000;MCS=MCB;const Y=Math.max(1,Math.round(p.
  return{Y,sims,ok,rate:ok/sims*100,p10,med,p90}}
 function myAssets(){return Math.round(D.accs.filter(a=>a.st=="on"&&["儲蓄","投資"].includes(accG(a))).reduce((s,a)=>s+balV(a)*rate(a.cur),0)/1000)/10}
 function myAnnualExp(){const t=today(),a=addD(t,-364),L=D.tx.filter(x=>x.type=="exp"&&!x.adj&&x.date>=a&&x.date<=t);if(!L.length)return 0;const first=L.reduce((m,x)=>x.date<m?x.date:m,t),days=Math.min(365,Math.max(30,daysBetween(first,t)));return Math.round(L.reduce((s,x)=>s+val(x),0)/days*365/1000)/10}
-function myDca(){return Math.round(D.rec.filter(r=>r.dca&&recOn(r)).reduce((s,r)=>s+r.amt*rate((D.accs.find(a=>a.id==r.acc)||{}).cur)*(fqM(r)||1),0)/100)/100}
+function myDca(){return Math.round(D.rec.filter(r=>r.dca&&recOn(r)).reduce((s,r)=>s+r.amt*rate((D.accs.find(a=>a.id==(r.acc||r.to))||{}).cur)*(fqM(r)||1),0)/100)/100}
 const PF={
  lao:[{k:"bd",l:"出生日期（民國）"},{k:"ret",l:"預計退休年齡"},{k:"sal",l:"目前月薪（NTD）",h:"高於勞保投保薪資上限 45,800 的部分，勞保試算以上限為準。"},{k:"svcY",l:"已累積勞保年資（年）",half:1},{k:"svcM",l:"加上（月，0–11）",half:1,h:"可到勞保局 e-Service 查詢實際年資，例如 5 年 8 個月。"},{k:"self",l:"勞退自提比例（%，0–6）",h:"自提部分可從當年度薪資所得中扣除（免稅優惠）。"},{k:"lb",l:"目前勞退個人專戶餘額（NTD，選填）",h:"可到勞保局 e-Service 查詢；不知道就留 0。"},{k:"sg",l:"薪資年成長（%）",half:1},{k:"lr",l:"勞退帳戶年化報酬（%）",half:1}],
  goal:[{k:"bd",l:"出生日期（民國）"},{k:"ret",l:"預計退休年齡"},{k:"exp",l:"退休後年支出（萬，今日幣值）",link:"exp",lt:"近一年支出"},{k:"wr",l:"提領率（%）",half:1},{k:"inf",l:"通膨率（%）",half:1,link:"inf",lt:"近一年平均通膨"},{k:"pen",l:"預期勞保＋勞退月領（NTD）",link:"pen",lt:"勞保勞退試算"},{k:"asset",l:"目前累積資產（萬）",link:"asset",lt:"儲蓄與投資帳戶"},{k:"mon",l:"每月投入（萬）",link:"mon",lt:"定期定額合計",half:1},{k:"rr",l:"假設年化報酬（%）",half:1,link:"rr",lt:"你的投資實際年化（資金加權；虧損時以 0% 計）"}],
@@ -1553,6 +1552,12 @@ function syncHist(){const L=lvl();while(hd<L)history.pushState({l:++hd},"")}
   const mo=new MutationObserver(syncHist);mo.observe($("md"),{attributes:true,attributeFilter:["class"]});mo.observe($("pkv"),{attributes:true,attributeFilter:["style"]});mo.observe($("main"),{childList:true})}catch(e){}})();
 function restoreBak(){if(!confirm("要還原成「更新前」的資料嗎？目前的資料會被取代。"))return;try{localStorage.setItem("mp2",localStorage.getItem("mp2_bak"));location.reload()}catch(e){toast("還原失敗")}}
 try{if("serviceWorker" in navigator&&/^https?:/.test(location.protocol)&&!window.Capacitor&&location.hostname!="localhost")navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
+// 啟動：放在所有宣告之後執行，避免用到還沒初始化的 const（之前 addM 就是這樣當掉）
+if(!D){if(window.Capacitor){D={leds:[{n:"日用總資產",i:"notebook"}],mems:["自己"],budget:0,accs:[{id:1,n:"現金",t:"現金",init:0}],tx:[]};fix()}else seed()}else fix();
+updFx();updPrices();updCpi();
+// App 從背景回到前景且日期已變（隔夜沒關 App）：補跑週期記帳、定存利息與股價更新
+let bootDay=today();document.addEventListener("visibilitychange",()=>{if(document.hidden)return;const t=today();if(t==bootDay)return;const od=bootDay;bootDay=t;
+ try{if(S.ym==od.slice(0,7))S.ym=t.slice(0,7);runRec();runTD();save();render();updFx();updPrices().then(()=>render()).catch(()=>{});updCpi()}catch(e){}});
 render();window.__rendered=1;setTimeout(schedLow,3000);setTimeout(()=>{uhLoad().then(()=>{try{uhRec()}catch(e){}if(S.tab=="cht"&&!S.page)render()})},300);
 </script>
 <script>(async function(){var C=window.Capacitor,P=C&&C.Plugins&&C.Plugins.Preferences;
