@@ -297,7 +297,7 @@ const rid=()=>Date.now()+Math.floor(Math.random()*1e6);
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 let D=null,S={tab:"book",led:"總資產",ym:today().slice(0,7),ct:"exp",sub:"cat",edit:null,f:{},fl:{},rot:0};
 try{D=JSON.parse(localStorage.getItem("mp2"))}catch(e){}
-const APP_VER="2026.12.02j";
+const APP_VER="2026.12.02k";
 // GitHub Actions 每天產生的股價檔（含新加坡股、基金、通膨率）。設定頁沒填網址時就讀這裡。
 const PX_URL="https://raw.githubusercontent.com/cxzzsf0896753245657-hue/money-app-for-my/main/prices.json";
 // 線上更新（僅 App 版）：從 GitHub 讀最新的頁面，有變動就存起來，重新開啟後套用
@@ -314,7 +314,7 @@ setTimeout(()=>{try{localStorage.removeItem("ota_try")}catch(e){}otaCheck()},400
 try{const ov=localStorage.getItem("mp_ver");if(ov!==APP_VER){const raw=localStorage.getItem("mp2");if(raw){localStorage.setItem("mp2_bak",raw);localStorage.setItem("mp2_bak_ver",ov||"舊版")}localStorage.setItem("mp_ver",APP_VER)}}catch(e){}
 if(!D){if(window.Capacitor){D={leds:[{n:"日用總資產",i:"notebook"}],mems:["自己"],budget:0,accs:[{id:1,n:"現金",t:"現金",init:0}],tx:[]};fix()}else seed()}else fix();
 updFx();updPrices();updCpi();
-function save(){clearTimeout(save.t);save.t=setTimeout(schedLow,1500);try{localStorage.setItem("mp2",JSON.stringify(D))}catch(e){}
+function save(){try{bpTouch()}catch(e){}clearTimeout(save.t);save.t=setTimeout(schedLow,1500);try{localStorage.setItem("mp2",JSON.stringify(D))}catch(e){}
  try{const P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Preferences;if(P){clearTimeout(window.__pt);window.__pt=setTimeout(()=>{try{P.set({key:"mp2",value:JSON.stringify(D)})}catch(e){}},600)}}catch(e){}}
 function seedMore(){const ad=(x,n)=>{const d=new Date(x+"T00:00");d.setDate(d.getDate()+n);return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};let k=1000,r=7;const R=()=>(r=(r*9301+49297)%233280)/233280,L="日用總資產",t0=today(),T=(date,type,cat,amt,acc,note,mem,to)=>D.tx.push({id:++k,time:"12:00:00",date,type,cat,amt,acc,mem:mem||"自己",led:L,note:note||"",cur:(D.accs.find(x=>x.id==acc)||{}).cur||"TWD",...(to?{to}:{})});
  D.accs.push({id:10,n:"元大台灣50",t:"股票",init:0,st:"on",isd:ad(t0,-360),hold:[{id:101,mk:"tw",sym:"0050",n:"0050",sh:650,cost:120000,p:190.5,bd:ad(t0,-360)}]},
@@ -872,13 +872,19 @@ function budCards(ref){
   <div class="tr" style="font-size:14px"><span>${fmt(sp)}</span><b style="color:${col}">${Math.round(p)}%</b><span class="${left<0?"exp":""}">${left<0?"超支 "+fmt(-left):"剩 "+fmt(left)}</span></div>
   ${b.notify&&p>=80?`<small class="s ${p>100?"exp":""}" style="display:flex;gap:4px;align-items:center;margin-top:6px;color:${col}">${ic("triangle-alert",14)}已使用 ${Math.round(p)}%${p>100?"，已超出預算":"，接近上限"}</small>`:""}</button>`}).join("")}
 /* ===== 預算規劃（分桶） ===== */
-const BPK={fixed:["固定支出","house","#6b8fd6","週期記帳的支出會自動列入；房租、保險等也可手動加"],daily:["日常變動","shopping-cart","#df8a72","餐飲、交通、購物等，每類抓一個大概額度"],annual:["不定期／年度","tree-palm","#4a9f85","一年只有幾次的大額，填全年總額，自動換成每月預留"],inv:["投資","trending-up","#9a86d6","定期定額會自動列入並跟著設定變動；也可另外加臨時加碼的預留"]};
-function bpD(){D.bp=D.bp||{};const b=D.bp;b.inc=b.inc||{amt:0,auto:true};["fixed","daily","annual","inv"].forEach(k=>b[k]=Array.isArray(b[k])?b[k]:[]);return b}
+const BPK={fixed:["固定支出","house","#6b8fd6","週期記帳支出自動列入"],daily:["日常變動","shopping-cart","#df8a72","餐飲、交通、購物"],annual:["不定期／年度","tree-palm","#4a9f85","填全年總額，換成每月預留"],inv:["投資","trending-up","#9a86d6","定期定額自動列入"]};
+const bpN=b=>{b.inc=b.inc||{amt:0,auto:true};["fixed","daily","annual","inv"].forEach(k=>b[k]=Array.isArray(b[k])?b[k]:[]);return b};
+function bpLive(){D.bp=D.bp||{};return bpN(D.bp)}
+// 每個月的預算各自保留一份（D.bph["YYYY-MM"]）：當月隨設定更新，月份過了就固定；過去月份第一次被打開時，用當下的設定建立一份，之後只改得到那個月
+function bpPast(){const m=bpRef().slice(0,7);return m<today().slice(0,7)?m:null}
+function bpSnapOf(){const b=bpLive(),cp=JSON.parse(JSON.stringify(b)),au=k=>bpAuto(k).map(x=>({id:rid(),n:x.n,amt:x.amt,a:1}));cp.fixed=[...au("fixed"),...cp.fixed];cp.inv=[...au("inv"),...cp.inv];return cp}
+function bpTouch(){const m=today().slice(0,7);D.bph=D.bph||{};const o=D.bph[m],n=bpSnapOf(),strip=x=>JSON.stringify(x,(k,v)=>k=="id"?undefined:v);if(!o||strip(o)!==strip(n))D.bph[m]=n}
+function bpD(){const m=bpPast();if(!m)return bpLive();D.bph=D.bph||{};if(!D.bph[m]){D.bph[m]=bpSnapOf();setTimeout(save,0)}return bpN(D.bph[m])}
 const rnd100=v=>Math.round(v/100)*100,rnd1k=v=>Math.round(v/1000)*1000;
 // 預算規劃的「投資」「固定支出」直接跟定期定額／週期記帳連動：每次顯示都重新計算，設定改了就跟著變（不另存）
 function bpAuto(k){if(k!="inv"&&k!="fixed")return[];return D.rec.filter(r=>k=="inv"?r.dca:(!r.dca&&r.type=="exp")).map(r=>{const c=(D.accs.find(a=>a.id==(r.acc||r.to))||{}).cur;return{n:r.dca?"定期定額・"+holdName(r):recName(r),amt:r.amt*rate(c)*fqM(r)}})
  .reduce((o,x)=>{const y=o.find(q=>q.n==x.n);if(y)y.amt+=x.amt;else o.push(x);return o},[]).map((x,i)=>({id:"a"+i,n:x.n,amt:Math.round(x.amt),auto:1}))}
-function bpL(k){const A=bpAuto(k),b=bpD(),an=new Set(A.map(x=>x.n));if(A.length&&b[k].some(x=>an.has(x.n))){b[k]=b[k].filter(x=>!an.has(x.n));save()}return[...A,...b[k]]}
+function bpL(k){if(bpPast())return bpD()[k];const A=bpAuto(k),b=bpD(),an=new Set(A.map(x=>x.n));if(A.length&&b[k].some(x=>an.has(x.n))){b[k]=b[k].filter(x=>!an.has(x.n));save()}return[...A,...b[k]]}
 // 圖表的「預算」分頁跟著上方選的期間算（期間結束日，最晚到今天）；其他地方用今天
 function bpRef(){const t=today();if(S.tab=="cht"&&!S.page&&S.ct=="bud"&&S.cr&&S.cr.z){const z=S.cr.z<t?S.cr.z:t;return S.cr.a&&S.cr.a>z?S.cr.a:z}return t}
 const bpML=()=>{const r=bpRef(),t=today();return r.slice(0,7)==t.slice(0,7)?"本月":+r.slice(5,7)+" 月"},bpYL=()=>{const r=bpRef();return r.slice(0,4)==today().slice(0,4)?"今年":r.slice(0,4)+" 年"};
@@ -892,7 +898,7 @@ function bpRow(k,x){const cu=k=="annual",d=k=="daily",Y=S.bpv=="y";let sub="",ba
  if(d){const sp=Y?bpYearSpent(x.cat):bpMonthSpent(x.cat),p=x.amt?sp/(Y?x.amt*12:x.amt)*100:0,col=p>100?"var(--exp)":p>=80?"#c9a04a":"var(--pri)";sub=`${Y?bpYL():bpML()}已用約 ${Math.round(Math.min(p,999)/5)*5}%・${fmt(rnd100(sp))}`;bar=`<div class="sp"><i style="width:${Math.min(100,p)}%;background:${col}"></i></div>`}
  if(cu){const sp=x.cat?bpYearSpent(x.cat):0,p=x.amt?sp/x.amt*100:0,col=p>100?"var(--exp)":"var(--pri)";sub=`每月預留 ${fmt(rnd100(x.amt/12))}`+(x.cat?`・${bpYL()}已花約 ${fmt(rnd100(sp))}`:"");if(x.cat)bar=`<div class="sp"><i style="width:${Math.min(100,p)}%;background:${col}"></i></div>`}
  const nm=d?x.cat:x.n;
- if(x.auto)sub=k=="inv"?"自動・依定期定額設定":"自動・依週期記帳設定";
+ if(x.auto)sub=k=="inv"?"自動・依定期定額設定":"自動・依週期記帳設定";else if(x.a&&!sub)sub=k=="inv"?"當月定期定額":"當月週期記帳";
  return`<button class="row" style="padding:10px 16px" onclick="${x.auto?"pgo('recs')":`bpEdit('${k}',${x.id})`}"><div class="m"><div>${esc(nm)}</div>${sub?`<small>${sub}</small>`:""}${bar}</div><b style="font-variant-numeric:tabular-nums;white-space:nowrap;flex:none;margin-left:8px">${fmt(Y&&!cu?x.amt*12:x.amt)}${cu?"<small style='font-weight:500;display:inline'> /年</small>":"<small style='font-weight:500;display:inline'> "+(Y?"/年":"/月")+"</small>"}</b></button>`}
 function bpImp(k){return{fixed:"管理週期記帳",daily:"帶入近3月平均",inv:"管理定期定額"}[k]}
 function bpSec(k){const Y=S.bpv=="y",L=bpL(k),[t,i,c,h]=BPK[k],tot=k=="annual"?L.reduce((s,x)=>s+x.amt/12,0):L.reduce((s,x)=>s+x.amt,0);
@@ -902,7 +908,7 @@ function bpSec(k){const Y=S.bpv=="y",L=bpL(k),[t,i,c,h]=BPK[k],tot=k=="annual"?L
 function pgBPlan(){return pbar("預算規劃")+bpBody(1)}
 function bpBody(pg){const Y=S.bpv=="y",M=Y?12:1,b=bpD(),s=bpSum(),tot=Math.max(s.inc,s.f+s.d+s.a+s.i,1),ok=s.left>=0,inc=b.inc;
  const rf=bpRef(),el=Math.round((new Date(rf+"T00:00")-new Date(rf.slice(0,4)+"-01-01T00:00"))/864e5+1),ep=Math.min(100,Math.round(el/365*100)),past=rf.slice(0,7)!=today().slice(0,7);
- return `<div class="sg">${[["m","每月"],["y","全年度"]].map(([k,l])=>`<button class="${(S.bpv||"m")==k?"on":""}" onclick="S.bpv='${k}';render();scrollTo(0,0)">${l}</button>`).join("")}</div><div style="padding:0 20px 8px;color:var(--sub);font-size:14px;line-height:1.6">${Y?"依每月規劃推算全年；不定期項目用全年金額。":"把每月收入分成四個桶，金額抓大概就好。"}${past?`<br><b style="color:var(--tx)">目前顯示 ${Y?rf.slice(0,4)+" 年":rf.slice(0,4)+" 年 "+(+rf.slice(5,7))+" 月"}的實際花費</b>（依上方選的期間）`:""}</div>`+
+ return `<div class="sg">${[["m","每月"],["y","全年度"]].map(([k,l])=>`<button class="${(S.bpv||"m")==k?"on":""}" onclick="S.bpv='${k}';render();scrollTo(0,0)">${l}</button>`).join("")}</div><div style="padding:0 20px 8px;color:var(--sub);font-size:14px;line-height:1.6">${Y?"依每月規劃推算全年；不定期項目用全年金額。":"把每月收入分成四個桶，金額抓大概就好。"}${bpPast()?`<br><b style="color:var(--tx)">${rf.slice(0,4)} 年 ${+rf.slice(5,7)} 月的預算</b>・修改只影響這個月`:""}</div>`+
  `<section class="card p"><div class="tr"><div><small class="s">${Y?"全年收入":"每月收入"}${inc.auto?(past?"（"+(+rf.slice(5,7))+" 月往前 3 個月平均）":"（近 3 個月平均）"):"（手動）"}</small><button class="slv" style="display:block;font-size:26px;font-weight:700;margin-top:2px" onclick="bpIncEdit()">${fmt(s.inc*M)}</button>${Y?`<small class="s">每月 ${fmt(s.inc)} × 12，點數字可改每月收入</small>`:""}</div><button class="atg ${inc.auto?"on":""}" onclick="bpIncAuto()">${inc.auto?"自動":"手動"}</button></div>`+
  `<div class="sp" style="height:12px;display:flex;border-radius:6px;margin:14px 0 10px">${bpBar("固定",s.f,BPK.fixed[2],tot)}${bpBar("日常",s.d,BPK.daily[2],tot)}${bpBar("不定期",s.a,BPK.annual[2],tot)}${bpBar("投資",s.i,BPK.inv[2],tot)}</div>`+
  [["fixed","固定支出",s.f],["daily","日常變動",s.d],["annual","不定期（每月預留）",s.a],["inv","投資",s.i]].map(([k,l,v])=>`<div class="tr" style="min-height:28px;font-size:14px"><span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${BPK[k][2]};margin-right:8px"></i>${l}</span><span style="font-variant-numeric:tabular-nums">${fmt(rnd100(v*M))}</span></div>`).join("")+
