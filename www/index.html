@@ -192,7 +192,7 @@ input[type=checkbox]{width:20px;height:20px;margin:0;flex:none;accent-color:var(
 .swp{display:flex;justify-content:center;margin:6px 0 2px}.swp button{width:40px;height:40px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--pri);display:grid;place-items:center;cursor:pointer}.swp button:active{transform:rotate(180deg) scale(.94);transition:transform .2s}
 .swr{margin:-20px 0;position:relative;z-index:1}
 .tip{font-size:13px;color:var(--sub);margin:2px 0}details.tip{display:block;background:none;border:0;padding:0;box-shadow:none}details.tip>div{margin-top:2px}details.tip>summary{list-style:none;display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0;cursor:pointer;color:var(--sub);font-size:13px;font-weight:500;background:none}.tip summary::-webkit-details-marker{display:none}details.tip[open]>summary{color:var(--pri)}.tip>div{padding:8px 12px;background:var(--soft);border-radius:10px;line-height:1.65;color:var(--sub)}
-.mg>button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}.mg>button.mdrg{z-index:5;box-shadow:0 12px 28px rgba(0,0,0,.22);transition:none!important}.mg.jig>button:not(.mdrg){animation:jg .32s ease-in-out infinite alternate}.mg.jig>button:nth-child(2n):not(.mdrg){animation-delay:-.16s}.mg.drg>button:not(.mdrg){transition:transform .22s var(--ease-out,ease)}@keyframes jg{from{rotate:-1.4deg}to{rotate:1.4deg}}@media(prefers-reduced-motion:reduce){.mg.jig>button{animation:none!important}}
+.mg>button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}.mg>button.mdrg{z-index:5;box-shadow:0 12px 28px rgba(0,0,0,.22);transition:none!important}.mg.jig>button:not(.mdrg){animation:jg .32s ease-in-out infinite alternate}.mg.drg>button:not(.mdrg){transition:transform .22s var(--ease-out,ease)}@keyframes jg{from{rotate:-1.4deg}to{rotate:1.4deg}}@media(prefers-reduced-motion:reduce){.mg.jig>button{animation:none!important}}
 .cap2{padding:0 20px 6px;color:var(--sub);font-size:12px;display:flex;justify-content:space-between;align-items:center}
 .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 16px 12px}
 .kp1{background:var(--card);border-radius:16px;padding:10px;box-shadow:var(--sh);min-width:0}
@@ -298,7 +298,7 @@ const rid=()=>Date.now()+Math.floor(Math.random()*1e6);
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 let D=null,S={tab:"book",led:"總資產",ym:today().slice(0,7),ct:"exp",sub:"cat",edit:null,f:{},fl:{},rot:0};
 try{D=JSON.parse(localStorage.getItem("mp2"))}catch(e){}
-const APP_VER="2026.12.02z";
+const APP_VER="2026.12.03a";
 // GitHub Actions 每天產生的股價檔（含新加坡股、基金、通膨率）。設定頁沒填網址時就讀這裡。
 const PX_URL="https://raw.githubusercontent.com/cxzzsf0896753245657-hue/money-app-for-my/main/prices.json";
 // 線上更新（僅 App 版）：從 GitHub 讀最新的頁面，有變動就存起來，重新開啟後套用
@@ -479,13 +479,17 @@ function vMore(){const L=mtOrd(),ed=S.mEd;
 // 「更多」長按方塊拖曳排序（排序模式下直接拖）：拖動時其他方塊會讓位，放開就儲存
 let MD=null;
 function mdPlace(){const b=MD.b;b.style.transform="";const r=b.getBoundingClientRect();b.style.transform=`translate(${MD.cx-MD.ox-r.left}px,${MD.cy-MD.oy-r.top}px) scale(1.08)`}
-function mdStart(){if(!MD)return;MD.on=1;const r=MD.b.getBoundingClientRect();MD.ox=MD.x-r.left;MD.oy=MD.y-r.top;MD.cx=MD.x;MD.cy=MD.y;MD.g.classList.add("jig","drg");MD.b.classList.add("mdrg");try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}mdPlace()}
+function mdStart(){if(!MD)return;MD.on=1;const r=MD.b.getBoundingClientRect();MD.ox=MD.x-r.left;MD.oy=MD.y-r.top;MD.cx=MD.x;MD.cy=MD.y;[...MD.g.children].forEach((x,i)=>{if(!x.style.animationDelay)x.style.animationDelay=(i%2?-.16:0)+"s"});MD.g.classList.add("jig","drg");MD.b.classList.add("mdrg");try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}mdPlace()}
 function mdFlip(g,fn){const L=[...g.children].filter(x=>x!==MD.b),R=new Map(L.map(x=>[x,x.getBoundingClientRect()]));fn();L.forEach(x=>{const a=R.get(x),b=x.getBoundingClientRect(),dx=a.left-b.left,dy=a.top-b.top;if(dx||dy){x.style.transition="none";x.style.transform=`translate(${dx}px,${dy}px)`;x.offsetWidth;x.style.transition="";x.style.transform=""}})}
 document.addEventListener("pointerdown",e=>{const b=e.target.closest&&e.target.closest(".mg>button");if(!b||e.button>0)return;MD={b,g:b.parentNode,x:e.clientX,y:e.clientY,id:e.pointerId,on:0};MD.t=setTimeout(mdStart,S.mEd?120:450)});
 document.addEventListener("pointermove",e=>{if(!MD||e.pointerId!==MD.id)return;if(!MD.on){if(Math.hypot(e.clientX-MD.x,e.clientY-MD.y)>8){clearTimeout(MD.t);MD=null}return}
- MD.cx=e.clientX;MD.cy=e.clientY;MD.b.style.visibility="hidden";const el=document.elementFromPoint(e.clientX,e.clientY);MD.b.style.visibility="";const t=el&&el.closest(".mg>button");
- if(t&&t!==MD.b&&t.parentNode===MD.g){mdFlip(MD.g,()=>{const L=[...MD.g.children];MD.g.insertBefore(MD.b,L.indexOf(MD.b)<L.indexOf(t)?t.nextSibling:t)})}mdPlace()});
-const mdEnd=e=>{if(!MD||(e&&e.pointerId!==MD.id))return;clearTimeout(MD.t);if(MD.on){const g=MD.g,b=MD.b;(D.ui=D.ui||{}).mord=[...g.children].map(x=>x.dataset.k);save();S.mNoClick=Date.now();
+ MD.cx=e.clientX;MD.cy=e.clientY;mdHit();mdPlace()});
+// 換位後等方塊滑定（約 0.25 秒）才判斷下一次，且手指要在目標方塊中間區域，避免來回互換造成閃爍；冷卻結束時用最後的手指位置再判斷一次
+function mdHit(){if(!MD||!MD.on)return;const now=Date.now();if(MD.lk>now){clearTimeout(MD.lt);MD.lt=setTimeout(mdHit,MD.lk-now+10);return}
+ const x=MD.cx,y=MD.cy;MD.b.style.visibility="hidden";const el=document.elementFromPoint(x,y);MD.b.style.visibility="";const t=el&&el.closest(".mg>button");
+ if(!t||t===MD.b||t.parentNode!==MD.g)return;const r=t.getBoundingClientRect(),mx=r.width*.2,my=r.height*.2;if(!(x>r.left+mx&&x<r.right-mx&&y>r.top+my&&y<r.bottom-my))return;
+ MD.lk=now+250;mdFlip(MD.g,()=>{const L=[...MD.g.children];MD.g.insertBefore(MD.b,L.indexOf(MD.b)<L.indexOf(t)?t.nextSibling:t)});mdPlace()}
+const mdEnd=e=>{if(!MD||(e&&e.pointerId!==MD.id))return;clearTimeout(MD.t);clearTimeout(MD.lt);if(MD.on){const g=MD.g,b=MD.b;(D.ui=D.ui||{}).mord=[...g.children].map(x=>x.dataset.k);save();S.mNoClick=Date.now();
  b.classList.remove("mdrg");b.style.transform="";g.classList.remove("drg");if(!S.mEd)g.classList.remove("jig")}MD=null};
 document.addEventListener("pointerup",mdEnd);document.addEventListener("pointercancel",mdEnd);
 document.addEventListener("touchmove",e=>{if(MD&&MD.on)e.preventDefault()},{passive:false});
