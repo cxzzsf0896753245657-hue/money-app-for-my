@@ -295,7 +295,7 @@ const rid=()=>Date.now()+Math.floor(Math.random()*1e6);
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 let D=null,S={tab:"book",led:"總資產",ym:today().slice(0,7),ct:"exp",sub:"cat",edit:null,f:{},fl:{},rot:0};
 try{D=JSON.parse(localStorage.getItem("mp2"))}catch(e){}
-const APP_VER="2026.12.02c";
+const APP_VER="2026.12.02d";
 // GitHub Actions 每天產生的股價檔（含新加坡股、基金、通膨率）。設定頁沒填網址時就讀這裡。
 const PX_URL="https://raw.githubusercontent.com/cxzzsf0896753245657-hue/money-app-for-my/main/prices.json";
 // 線上更新（僅 App 版）：從 GitHub 讀最新的頁面，有變動就存起來，重新開啟後套用
@@ -381,10 +381,10 @@ function vBook_(){
  const left=Math.max(0,Math.ceil((new Date(y+"-12-31")-new Date(today()))/864e5)),pc=ybud()?Math.min(100,used/ybud()*100):0;
  let h=`<div style="height:calc(8px + env(safe-area-inset-top,0px))"></div>`+
  `<div class="chips">${["總資產",...D.leds.map(l=>l.n)].map(n=>{const l=D.leds.find(x=>x.n==n);return`<button class="chip ${S.led==n?"on":""}" onclick="S.fx='nu@b';S.led='${esc(n)}';render()">${ic(l?l.i:"book-open",18)}${esc(n)}</button>`}).join("")}</div>
- ${recAlert()}${ccAlert()}<section class="card sumc"><div style="margin:-6px 0 4px;color:var(--tx)">${mnav()}</div><div class="sl">${S.br?"期間":"本月"}結餘・${esc(S.led)}</div><div class="sb ${i-e<0?"exp":""}" data-cu="book:bal">${(i-e<0?"-":"")+fmt(Math.abs(i-e))}</div>
+ ${recAlert()}${ccAlert()}<section class="card sumc"><div style="margin:-6px 0 4px;color:var(--tx)">${mnav()}</div><div class="sl">${S.br?"期間":S.ym==today().slice(0,7)?"本月":(+S.ym.slice(5))+" 月"}結餘・${esc(S.led)}</div><div class="sb ${i-e<0?"exp":""}" data-cu="book:bal">${(i-e<0?"-":"")+fmt(Math.abs(i-e))}</div>
  <div class="s2"><div><span class="sl">收入</span><b class="inc">${fmt(i)}</b></div><div class="dv"></div><div><span class="sl">支出</span><b class="exp">${fmt(e)}</b></div></div>
- ${ybud()?`<div class="sbd"><div class="tr"><span>${y} 年度預算已用 <b>${Math.round(pc)}%</b></span><span style="color:var(--sub)">剩 ${fmt(Math.max(0,ybud()-used))}</span></div><div class="sp"><i style="width:${pc}%;${pc>=100?"background:var(--exp)":""}"></i></div><small class="s">日均可花 ${fmt(left?Math.max(0,ybud()-used)/left:0)}</small></div>`:""}</section>`;
- h+="<!--fx:b-->";if(!L.length)return h+empty("notebook-pen","這個月還沒有記錄<br>點下方的「＋」記下第一筆");
+ ${ybud()?`<div class="sbd"><div class="tr"><span>${y} 年度預算已用 <b>${Math.round(pc)}%</b></span><span style="color:var(--sub)">剩 ${fmt(Math.max(0,ybud()-used))}</span></div><div class="sp"><i style="width:${pc}%;${pc>=100?"background:var(--exp)":""}"></i></div>${y==today().slice(0,4)?`<small class="s">日均可花 ${fmt(left?Math.max(0,ybud()-used)/left:0)}</small>`:""}</div>`:""}</section>`;
+ h+="<!--fx:b-->";if(!L.length)return h+empty("notebook-pen",(S.br?"這段期間":"這個月")+"還沒有記錄<br>點下方的「＋」記下第一筆");
  const g={};L.forEach(t=>(g[t.date]=g[t.date]||[]).push(t));
  return h+Object.keys(g).sort().reverse().map(d=>{const[,e]=sums(g[d]),w="日一二三四五六"[new Date(d+"T00:00").getDay()];
   return`<section class="card"><div class="dh"><b>${+d.slice(5,7)} 月 ${+d.slice(8)} 日　週${w}</b><span>${e?"支出 "+fmt(e):""}</span></div>`+g[d].map(txRow).join("")+`</section>`}).join("")}
@@ -419,7 +419,7 @@ function vCht_(){
  if(S.ct=="trd"||S.ct=="ast")return h+"<!--fx:b-->"+trend();
  const L=cxf().filter(t=>t.type==S.ct),tot=L.reduce((s,t)=>s+val(t),0);
  h+=`<div class="sg">${[["cat","類別"],["acc","帳戶"],["mem","成員"]].map(([k,l])=>`<button class="${S.sub==k?"on":""}" onclick="S.fx='nu@b';S.sub='${k}';render()">${l}</button>`).join("")}</div><!--fx:b-->`;
- if(!tot)return h+empty("chart-pie","這個月沒有"+(S.ct=="exp"?"支出":"收入")+"資料");
+ if(!tot)return h+empty("chart-pie","這段期間沒有"+(S.ct=="exp"?"支出":"收入")+"資料");
  const g={};L.forEach(t=>{const c=fnd(S.ct,t.cat),k=S.sub=="cat"?c.p:S.sub=="acc"?accN(t.acc):t.mem;(g[k]=g[k]||{v:0,cn:0,s:{},c:c.c,i:c.pi}).v+=val(t);g[k].cn++;g[k].s[c.n]=(g[k].s[c.n]||0)+val(t)});
  const expandable=it=>Object.keys(it.s).length>1||it.n!=Object.keys(it.s)[0];
  const items=Object.entries(g).sort((a,b)=>b[1].v-a[1].v).map(([n,o],i)=>({n,...o,c:S.sub=="cat"?o.c:COL[i%7],i:S.sub=="cat"?o.i:S.sub=="acc"?"credit-card":"user"}));
@@ -758,9 +758,9 @@ function pgAcc_(){
   const ast=pg.ct=="ast",ser=ast?[{d:A,c:"#6b8fd6"}]:[{d:I,c:"#3f9a7e"},{d:E,c:"#cc6468"}];
   h+=`<section class="card p"><div class="sg cp" style="margin:0 0 8px"><button class="${ast?"on":""}" onclick="S.fx='nu@c';S.page.ct='ast';render()">資產趨勢</button><button class="${ast?"":"on"}" onclick="S.fx='nu@c';S.page.ct='trd';render()">收支趨勢</button></div><div class="fxr" data-r="c">${nn?svgL(ser,nn,mo,rg?B.list.map(b=>b.label):null):""}</div></section>`;
   const ks=Object.keys(ds).sort().reverse(),byD={};L.forEach(t=>(byD[t.date]=byD[t.date]||[]).push(t));
-  h+=ks.length?accTbl(ks.map(d=>{const v=bal(a,d),ch=ds[d],items=byD[d].slice().reverse().slice(0,8);return{label:(+d.slice(5,7))+"/"+(+d.slice(8)),v,ch,pct:pc(v,v-ch),det:items.map(t=>{const c=fnd(t.type,t.cat),x=dl(t,a.id);return`<div class="dtx"><span>${t.type=="trf"?"轉帳":esc(c.n)}${t.note?"・"+esc(t.note):""}</span><b class="${x>=0?"inc":"exp"}">${sg(x)}</b></div>`}).join("")+(byD[d].length>8?`<small class="s">另有 ${byD[d].length-8} 筆</small>`:"")}}),{h0:"日期",cu:a.cur,foot:`<tr class="avg"><td>${rg?"期間":"本月"} ${ks.length} 天有異動</td><td style="text-align:center">${sg(i-e)}</td><td></td></tr>`}):empty("chart-line","這個月沒有記錄");
+  h+=ks.length?accTbl(ks.map(d=>{const v=bal(a,d),ch=ds[d],items=byD[d].slice().reverse().slice(0,8);return{label:(+d.slice(5,7))+"/"+(+d.slice(8)),v,ch,pct:pc(v,v-ch),det:items.map(t=>{const c=fnd(t.type,t.cat),x=dl(t,a.id);return`<div class="dtx"><span>${t.type=="trf"?"轉帳":esc(c.n)}${t.note?"・"+esc(t.note):""}</span><b class="${x>=0?"inc":"exp"}">${sg(x)}</b></div>`}).join("")+(byD[d].length>8?`<small class="s">另有 ${byD[d].length-8} 筆</small>`:"")}}),{h0:"日期",cu:a.cur,foot:`<tr class="avg"><td>${rg?"期間":"本月"} ${ks.length} 天有異動</td><td style="text-align:center">${sg(i-e)}</td><td></td></tr>`}):empty("chart-line",(rg?"這段期間":"這個月")+"沒有記錄");
   return h}
- if(!L.length)return h+empty("notebook-pen","這個月沒有記錄");
+ if(!L.length)return h+empty("notebook-pen",(rg?"這段期間":"這個月")+"沒有記錄");
  const g={};L.slice().reverse().forEach(t=>(g[t.date]=g[t.date]||[]).push(t));
  return h+Object.keys(g).sort().reverse().map(d=>{let ii=0,ee=0;g[d].forEach(t=>{if(t.type=="trf"||t.adj)return;const x=dl(t,a.id);x>0?ii+=x:ee-=x});const w="日一二三四五六"[new Date(d+"T00:00").getDay()];
   return`<section class="card"><div class="dh"><b>${+d.slice(5,7)} 月 ${+d.slice(8)} 日　週${w}</b><span style="font-size:12px">支出 ${fmtC(ee,a.cur)}　收入 ${fmtC(ii,a.cur)}</span></div>`+g[d].map(t=>{const c=fnd(t.type,t.cat),x=dl(t,a.id),f=t.type=="trf";return`<button class="row" onclick="openAdd(${t.id})">${tl(c.i,c.c)}<div class="m"><div>${f?"轉帳":esc(c.n)}${t.note?"・"+esc(t.note):""}</div><small>${f?esc(accN(t.acc))+" → "+esc(accN(t.to)):esc(t.mem)+"・"+esc(t.led)}</small></div><div class="r"><b class="${x>=0?"inc":"exp"}">${x>=0?"+":"-"}${fmtC(Math.abs(x),a.cur)}</b>餘額 ${fmtC(rb[t.id],a.cur)}</div></button>`}).join("")+`</section>`}).join("")}
@@ -1202,7 +1202,10 @@ async function updPrices(force){
  for(const h of hs.filter(x=>x.mk=="fund"&&!map[x.sym])){try{const j=await(await fetch("https://fund.api.cnyes.com/fund/api/v1/funds/"+encodeURIComponent(h.sym)+"/nav?format=table&page=1")).json(),R=((j.items||{}).data||[]).map(x=>[new Date((x.tradeDate+28800)*1e3).toISOString().slice(0,10),num(x.nav)]).filter(x=>x[1]>0).sort((x,y)=>x[0]<y[0]?-1:1);if(R.length){R.forEach(([d,v])=>addHist(h,d,v));const L=R[R.length-1];map[h.sym]={p:L[1],pv:R.length>1?R[R.length-2][1]:undefined,d:L[0]};if(!src.includes("鉅亨網"))src.push("鉅亨網")}else errs.push(h.sym+"：鉅亨網查無此代碼")}catch(e){errs.push(h.sym+"：鉅亨網連線失敗（網頁版可能被瀏覽器擋下，App 或 GitHub Actions 可用）")}}
  const yh=async h=>{const ys=h.mk=="sg"&&!h.sym.includes(".")?h.sym+".SI":h.mk=="tw"?h.sym+".TW":h.sym;for(const sfx of(h.mk=="tw"?[".TW",".TWO"]:[""])){try{const y=h.mk=="tw"?h.sym+sfx:ys,j=await yq(y,"6mo"),r=j.chart.result[0],off=(r.meta&&r.meta.gmtoffset)||0,cl=r.indicators.quote[0].close;let n=0;r.timestamp.forEach((t,i)=>{if(cl[i]>0){addHist(h,new Date((t+off)*1e3).toISOString().slice(0,10),cl[i]);n++}});if(n)return true}catch(e){}}return false};
  hs.forEach(h=>{const q=map[h.sym];if(q&&q.h)Object.keys(q.h).forEach(d=>addHist(h,d,q.h[d]))});
- for(const h of hs.filter(x=>x.mk!="fund"&&x.pl&&x.pl.length&&!histPx(x,x.pl[0].d)))await yh(h);
+ // Yahoo 抓不到時，台股改向證交所查扣款月份的每日收盤價，避免定期定額一直「待買進」
+ const twDay=async h=>{let n=0;for(const m of [...new Set(h.pl.map(x=>x.d.slice(0,7)))].slice(0,6)){try{const j=await(await fetch("https://www.twse.com.tw/rwd/zh/afterTrading/STOCK_DAY?date="+m.replace("-","")+"01&stockNo="+encodeURIComponent(h.sym)+"&response=json")).json();
+  (j.data||[]).forEach(r=>{const g=/^(\d{2,3})\/(\d{2})\/(\d{2})$/.exec(String(r[0]).trim()),c=num(r[6]);if(g&&c>0){addHist(h,(+g[1]+1911)+"-"+g[2]+"-"+g[3],c);n++}})}catch(e){}}if(n&&!src.includes("證交所歷史"))src.push("證交所歷史");return n>0};
+ for(const h of hs.filter(x=>x.mk!="fund"&&x.pl&&x.pl.length&&!histPx(x,x.pl[0].d))){if(!await yh(h)&&h.mk=="tw")await twDay(h)}
  let ok=0;hs.forEach(h=>{const q=map[h.sym];if(q&&q.p>0){h.pv=q.pv!=null?q.pv:(h.p&&h.p!==q.p?h.p:h.pv);h.p=q.p;h.pd=q.d||today();addHist(h,h.pd,h.p);if(q.perf)h.perf=q.perf;if(q.div)h.dv=q.div;ok++;if(h.pend>0){h.sh=Math.round((h.sh+h.pend/h.p)*1e6)/1e6;h.cost=Math.round((h.cost+h.pend)*100)/100;h.pend=0}}});
  D.pxErr=hs.filter(h=>!(map[h.sym]&&map[h.sym].p>0)).map(h=>h.sym).length?errs.join("；")||"找不到報價":"";
  if(ok){D.pxDate=today();D.pxSrc=src.join("、")}uhRec();
