@@ -98,6 +98,8 @@ def history(mk, sym, today):
                 price = rows[-1][1]
                 dv = {"last": {"d": divs[-1][0].isoformat(), "a": round(divs[-1][1], 4)}, "ttm": round(ttm, 4),
                       "yld": round(ttm / price * 100, 2) if price else None}
+                # 每次除息（近 5 年）：app 依當時持股數自動推算配息明細
+                dv["hist"] = [[d.isoformat(), round(a, 6)] for d, a in divs]
                 # 預估下次：把一年內的除息日各加一年，取最近的未來日期
                 fut = sorted(d.replace(year=d.year + 1) if not (d.month == 2 and d.day == 29) else d.replace(year=d.year + 1, day=28)
                              for d, _ in divs if 0 <= (td - d).days <= 365)
