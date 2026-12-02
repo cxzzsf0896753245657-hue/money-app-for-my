@@ -297,7 +297,7 @@ const rid=()=>Date.now()+Math.floor(Math.random()*1e6);
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 let D=null,S={tab:"book",led:"總資產",ym:today().slice(0,7),ct:"exp",sub:"cat",edit:null,f:{},fl:{},rot:0};
 try{D=JSON.parse(localStorage.getItem("mp2"))}catch(e){}
-const APP_VER="2026.12.02o";
+const APP_VER="2026.12.02p";
 // GitHub Actions 每天產生的股價檔（含新加坡股、基金、通膨率）。設定頁沒填網址時就讀這裡。
 const PX_URL="https://raw.githubusercontent.com/cxzzsf0896753245657-hue/money-app-for-my/main/prices.json";
 // 線上更新（僅 App 版）：從 GitHub 讀最新的頁面，有變動就存起來，重新開啟後套用
@@ -564,13 +564,13 @@ ${del?`<button type="button" class="afdel" onclick="delAcc(${a.id})">${ic("trash
 const ccTog="$('ccf').style.display=$('v2').value=='信用卡'?'':'none';$('tdf').style.display=$('v2').value=='定存'?'':'none';$('isf').style.display=['股票','基金','債券'].includes($('v2').value)?'':'none'";
 function tdEdit(aid,id){const a=D.accs.find(x=>x.id==aid),T=id?tdMig(a).find(x=>x.id==id):null,v=T||{amt:"",r:"",sd:today(),m:12,pay:"end",mat:"roll",to:null};
  const f=(l,h)=>`<div><small class="s" style="display:block;margin-top:10px">${l}</small>${h}</div>`;
- form((T?"修改":"新增")+"定存",f("本金（"+(a.cur||"TWD")+"）",`<input id="d1" type="number" inputmode="decimal" placeholder="例如 300000" value="${v.amt}">`)+`<div class="f2">${f("年利率（%）",`<input id="d2" type="number" inputmode="decimal" step="any" placeholder="例如 1.7" value="${v.r}">`)}${f("期間",`<select id="d4">${opt([1,3,6,9,12,24,36].map(m=>[m,m+" 個月"]),v.m)}</select>`)}</div>`+
+ form((T?"修改":"新增")+"定存",f("本金（"+(a.cur||"TWD")+"）",`<input id="d1" type="number" inputmode="decimal" placeholder="例如 300000" value="${v.amt}">`)+`<div class="f2">${f("年利率（%）",`<input id="d2" type="number" inputmode="decimal" step="any" placeholder="例如 1.7" value="${v.r}">`)}${f("期間（月）",`<input id="d4" type="number" inputmode="numeric" min="1" max="120" step="1" placeholder="例如 13" value="${v.m}">`)}</div>`+
   f("起存日",`<input id="d3" type="date" value="${v.sd}">`)+`<div class="f2">${f("領息方式",`<select id="d5">${opt([["end","到期一次領"],["mon","每月領息"]],v.pay)}</select>`)}${f("到期處理",`<select id="d6">${opt([["roll","本金＋利息續存"],["rollP","本金續存，利息轉出"],["close","到期解約"]],v.mat)}</select>`)}</div>`+
   f("利息／解約轉入",`<select id="d7"><option value="">存回這個定存帳戶</option>${accOpt(D.accs.filter(x=>x.st!="off"&&x.id!=a.id),v.to||"")}</select>`)+
   (T?"":f("本金從哪裡來",`<select id="d8"><option value="">已含在目前餘額，不另記帳</option>${accOpt(D.accs.filter(x=>x.st!="off"&&x.id!=a.id&&!HT.includes(x.t)),"")}</select>`))+
   (T?`<button class="btn o exp" style="width:100%;margin-top:14px" onclick="tdDel(${aid},${T.id})">刪除這筆定存</button>`:""),()=>{
-  const amt=+gv("d1"),r=+gv("d2"),sd=gv("d3");if(!(amt>0)){toast("請輸入本金");return false}if(!(r>0)){toast("請輸入年利率");return false}if(!sd){toast("請選起存日");return false}
-  const n={amt,r,sd,m:+gv("d4")||12,pay:gv("d5")||"end",mat:gv("d6")||"roll",to:+gv("d7")||null};a.tds=tdMig(a);
+  const amt=+gv("d1"),r=+gv("d2"),sd=gv("d3");if(!(amt>0)){toast("請輸入本金");return false}if(!(r>0)){toast("請輸入年利率");return false}if(!sd){toast("請選起存日");return false}const mm=+gv("d4");if(!(mm>=1&&mm<=120&&mm%1==0)){toast("期間請填 1–120 的整數月");return false}
+  const n={amt,r,sd,m:mm,pay:gv("d5")||"end",mat:gv("d6")||"roll",to:+gv("d7")||null};a.tds=tdMig(a);
   if(T){if(T.sd!==n.sd||T.m!==n.m)n.done=null;else n.done=T.done||null;Object.assign(T,n)}else{a.tds.push({id:rid(),...n,done:null});const src=+gv("d8");if(src)D.tx.push({id:rid(),date:sd<=today()?sd:today(),time:"09:00:00",type:"trf",cat:"",amt,acc:src,to:a.id,mem:D.mems[0],led:(D.leds[0]||{n:"日用總資產"}).n,note:"存入定存",cur:(D.accs.find(x=>x.id==src)||{}).cur||"TWD"})}
   runTD()})}
 function tdDel(aid,id){const a=D.accs.find(x=>x.id==aid);if(!confirm("刪除這筆定存設定？已記的利息不會刪除。"))return;a.tds=tdMig(a).filter(x=>x.id!=id);save();closeM();render()}
