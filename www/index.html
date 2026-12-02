@@ -295,7 +295,7 @@ const rid=()=>Date.now()+Math.floor(Math.random()*1e6);
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 let D=null,S={tab:"book",led:"總資產",ym:today().slice(0,7),ct:"exp",sub:"cat",edit:null,f:{},fl:{},rot:0};
 try{D=JSON.parse(localStorage.getItem("mp2"))}catch(e){}
-const APP_VER="2026.12.02f";
+const APP_VER="2026.12.02g";
 // GitHub Actions 每天產生的股價檔（含新加坡股、基金、通膨率）。設定頁沒填網址時就讀這裡。
 const PX_URL="https://raw.githubusercontent.com/cxzzsf0896753245657-hue/money-app-for-my/main/prices.json";
 // 線上更新（僅 App 版）：從 GitHub 讀最新的頁面，有變動就存起來，重新開啟後套用
@@ -462,7 +462,14 @@ function palBtn(i,sel){const r=PAL[i],v=palVars(i);return`<button class="pw ${se
 function openTheme(){uiFix();const u=D.ui,sl=u.auto?(S.tslot||"d"):"d",cur=sl=="n"?u.palN:u.pal;
  pane("外觀配色",`<div class="seg3" style="margin:6px 0 10px">${[[0,"固定一種配色"],[1,"跟隨系統日夜"]].map(([k,l])=>`<button class="${!!u.auto==!!k?"on":""}" onclick="setUi('auto',${!!k})">${l}</button>`).join("")}</div>${u.auto?`<div class="psl">${[["d","sun","日間",u.pal],["n","moon","夜間",u.palN]].map(([k,ic0,l,pi])=>`<button class="${sl==k?"on":""}" onclick="S.tslot='${k}';openTheme()"><span class="dot" style="background:${PAL[pi][3]};border-color:${PAL[pi][9]}"></span><span><small>${l}配色${sl==k?"（點下方更換）":""}</small><b>${esc(PAL[pi][0])}</b></span></button>`).join("")}</div>`:""}<small class="s">共 ${PAL.length} 種配色，分淺色、中淺、中深、深色四種底色；靈感來自 Nord、Catppuccin、Solarized、Rosé Pine、Pantone 年度色等專業配色。所有文字、按鈕都檢查過對比度。</small>`+PG.map(g=>`<div class="pgh"><b>${g}</b><small>${PGD[g]}</small></div><div class="pws">${PAL.map((r,i)=>r[1]==g?palBtn(i,i==cur):"").join("")}</div>`).join(""))}
 const MT=[["mountain","存錢目標","goal","#4a9f85"],["repeat","週期記帳","rec","#9a86d6"],["circle-dollar-sign","貨幣/匯率","fx","#4fb3a5"],["shapes","類別管理","cats","#df8a72"],["users","成員管理","mem","#6b8fd6"],["piggy-bank","預算管理","bud","#d97a9c"],["book-marked","帳本管理","led","#9a86d6"],["credit-card","帳戶管理","acc","#cc6468"],["search","紀錄搜尋","search","#6f7a93"],["cloud-upload","備份與還原","bak","#6b8fd6"],["chart-line","資產預測","fc","#df8a72"],["file-spreadsheet","表格匯入/匯出","csv","#4a9f85"],["palette","外觀配色","theme","#d97a9c"]];
-function vMore(){return bar("更多",ib("settings","openSet()","設定"))+`<div class="grid">${MT.map(([i,l,a,c])=>`<button onclick="go('${a}')">${tl(i,c,44)}${l}</button>`).join("")}</div>`}
+// 「更多」的功能圖示可自訂順序：存在 D.ui.mord（功能代號陣列），新功能會補在最後
+function mtOrd(){const o=((D.ui||{}).mord||[]).filter(k=>MT.some(x=>x[2]==k));MT.forEach(x=>{if(!o.includes(x[2]))o.push(x[2])});return o.map(k=>MT.find(x=>x[2]==k))}
+function vMore(){const L=mtOrd();if(S.mEd)return bar("調整順序",`<button class="btn" style="height:36px;padding:0 16px;font-size:15px" onclick="S.mEd=0;render()">完成</button>`)+
+ `<div style="padding:0 20px 8px;color:var(--sub);font-size:14px">用右邊的箭頭上下移動，順序會直接套用到「更多」頁。</div><section class="card" style="padding:0">`+L.map(([i,l,a,c],n)=>`<div class="row" style="padding:6px 8px 6px 16px">${tl(i,c,36)}<div class="m"><div>${l}</div></div><button class="ibtn" aria-label="${l} 往上移" ${n?"":"disabled style='opacity:.25'"} onclick="mtMv('${a}',-1)">${ic("chevron-up",22)}</button><button class="ibtn" aria-label="${l} 往下移" ${n<L.length-1?"":"disabled style='opacity:.25'"} onclick="mtMv('${a}',1)">${ic("chevron-down",22)}</button></div>`).join("")+
+ `</section><div style="padding:4px 16px 24px"><button class="btn o" style="width:100%" onclick="mtReset()">恢復預設順序</button></div>`;
+ return bar("更多",`<span style="display:flex">${ib("arrow-up-down","S.mEd=1;render();scrollTo(0,0)","調整順序")}${ib("settings","openSet()","設定")}</span>`)+`<div class="grid">${L.map(([i,l,a,c])=>`<button onclick="go('${a}')">${tl(i,c,44)}${l}</button>`).join("")}</div>`}
+function mtMv(a,d){const o=mtOrd().map(x=>x[2]),i=o.indexOf(a),j=i+d;if(i<0||j<0||j>=o.length)return;[o[i],o[j]]=[o[j],o[i]];(D.ui=D.ui||{}).mord=o;save();const y=scrollY;render();scrollTo(0,y)}
+function mtReset(){if(D.ui)delete D.ui.mord;save();render();toast("已恢復預設順序")}
 function go(a){const f={goal:openGoal,rec:()=>pgo("recs"),fx:openFx,cats:()=>pgo("cats"),mem:openMem,bud:()=>{S.bpf=0;pgo("bplan")},led:()=>pgo("leds"),acc:()=>pgo("accs"),search:openSearch,bak:openBak,fc:()=>pgo("plan"),csv:openCsv,theme:openTheme}[a];if(f)f()}
 function closeM(){const sh=$("sh"),md=$("md");
  const fin=()=>{S.closing=0;md.classList.remove("show","so");sh.className="sheet"};
