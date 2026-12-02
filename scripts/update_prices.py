@@ -226,7 +226,15 @@ def main():
             info = (history(mk, sym, today) if mk != "fund" else {"h": q.pop("h", None)}) or {}
             old_h.update(info.get("h") or {})
             old_h[q.get("d") or today] = q["p"]
-            keep = sorted(old_h)[-260:]
+            # 近 190 天每日、更早每週一筆，最多約 5.5 年
+            td0, wk, keep = datetime.date.fromisoformat(today), {}, []
+            for d in sorted(old_h):
+                age = (td0 - datetime.date.fromisoformat(d)).days
+                if age <= 190:
+                    keep.append(d)
+                elif age <= 2000:
+                    wk[datetime.date.fromisoformat(d).isocalendar()[:2]] = d
+            keep = sorted(set(keep) | set(wk.values()))
             prices[sym] = {k: v for k, v in {**q, "d": q.get("d") or today}.items() if v is not None}
             prices[sym]["h"] = {d: old_h[d] for d in keep}
             perf = info.get("perf") or old.get("perf")
