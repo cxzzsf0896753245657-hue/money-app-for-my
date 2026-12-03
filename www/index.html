@@ -304,7 +304,7 @@ const rid=()=>Date.now()+Math.floor(Math.random()*1e6);
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 let D=null,S={tab:"book",led:"總資產",ym:today().slice(0,7),ct:"exp",sub:"cat",edit:null,f:{},fl:{},rot:0};
 try{D=JSON.parse(localStorage.getItem("mp2"))}catch(e){}
-const APP_VER="2026.12.03v";
+const APP_VER="2026.12.03w";
 // GitHub Actions 每天產生的股價檔（含新加坡股、基金、通膨率）。設定頁沒填網址時就讀這裡。
 const PX_URL="https://raw.githubusercontent.com/cxzzsf0896753245657-hue/money-app-for-my/main/prices.json";
 // 線上更新（僅 App 版）：從 GitHub 讀最新的頁面，有變動就存起來，重新開啟後套用
@@ -600,7 +600,7 @@ function addG(){form("新增目標",`<input id="v1" placeholder="目標名稱"><
 function depG(id){form("存入金額",`<input id="v1" type="number" inputmode="decimal" placeholder="金額（負數代表取出）">`,()=>{if(!+gv("v1"))return false;D.goals.find(g=>g.id==id).saved+=+gv("v1")},openGoal)}
 
 const FL={day:"每天",week:"每週",biweek:"每兩週",month:"每月",year:"每年",nday:"自訂天數"};
-const flT=r=>r.f=="nday"?`每 ${r.nd||1} 天`:FL[r.f],fqM=r=>r.f=="nday"?365/12/(r.nd||1):({day:365/12,week:52/12,biweek:26/12,month:1,year:1/12}[r.f]||1);
+const flT=r=>r.f=="nday"?`每 ${r.nd||1} 天`:FL[r.f],fqM=r=>r.f=="nday"?((r.nd||1)>=28&&(r.nd||1)<=31?1:365/12/(r.nd||1)):({day:365/12,week:52/12,biweek:26/12,month:1,year:1/12}[r.f]||1);
 const ndRow=f=>`<div id="ndr" style="${f.f=="nday"?"":"display:none"}"><label class="row" style="padding:8px 16px">${tl("calendar","#c9a04a",40)}<div class="m"><div>間隔天數</div><small>每隔幾天記一次</small></div><input id="r10" type="number" inputmode="numeric" min="1" placeholder="例如 10" value="${f.nd||""}" style="width:50%;text-align:right;border:0;background:transparent;margin:0;padding:0"></label></div>`;
 const CN={TWD:"新台幣",JPY:"日圓",USD:"美元",EUR:"歐元",CNY:"人民幣",GBP:"英鎊",KRW:"韓元",HKD:"港幣",AUD:"澳幣",SGD:"新加坡幣",THB:"泰銖"};
 function adv(d,f,day,nd){const x=new Date(d+"T00:00");
@@ -646,8 +646,11 @@ function pgRecs(){
  const add=`<button class="fadd" onclick="pgo('recnew')">${ic("plus",20)}新增</button>`;
  const h=pbar("週期記帳","chevron-left",ib("plus","pgo('recnew')","新增"));
  if(!D.rec.length)return h+empty("repeat","還沒有週期記帳<br>例如每月房租、訂閱費、定期轉帳")+add;
- const seen={},rows=D.rec.map(r=>{const g=recG(r);if(seen[g])return null;seen[g]=1;const G=recGroup(r),off=!G.some(recOn);return{off,h:recRowH(r,G)}}).filter(Boolean);
- return h+recSplit(rows,"0 16px")+`<div style="margin:0 16px 4px">${tip("開啟 App 時，到期的項目會自動入帳。扣款前 3 天若預估餘額不足，記帳本首頁會顯示提醒。")}</div><section class="card" style="padding:0 16px"><button class="row" onclick="uiFix();D.ui.lowOff=!D.ui.lowOff;save();render()">${tl("bell","#c9a04a")}<div class="m"><div>手機通知</div><small>扣款前 3 天早上 9 點通知餘額不足（僅 App 版）</small></div><b style="color:${D.ui&&D.ui.lowOff?"var(--sub)":"var(--pri)"}">${D.ui&&D.ui.lowOff?"已關閉":"已開啟"}</b></button></section>`+add}
+ const seen={},rows=D.rec.map(r=>{const g=recG(r);if(seen[g])return null;seen[g]=1;const G=recGroup(r),off=!G.some(recOn);return{off,k:r.dca?"dca":r.type,h:recRowH(r,G)}}).filter(Boolean);
+ // 依類型分組：支出、收入、轉帳、定期定額；已結束的統一收在最下面
+ const KN=[["exp","支出"],["inc","收入"],["trf","轉帳"],["dca","定期定額"]],off=rows.filter(x=>x.off),gray=x=>x.replace('class="row"','class="row recx"');
+ return h+KN.map(([k,t])=>{const L=rows.filter(x=>!x.off&&x.k==k);return L.length?`<div class="tr" style="padding:6px 20px 2px"><b style="font-size:15px">${t}</b><small class="s">${L.length} 項</small></div><section class="card" style="padding:0 16px;margin-top:4px">${L.map(x=>x.h).join("")}</section>`:""}).join("")+
+ (off.length?`<details class="card recoff" style="padding:0"><summary>已結束（${off.length}）${ic("chevron-down",18)}</summary><div style="padding:0 16px">${off.map(x=>gray(x.h)).join("")}</div></details>`:"")+`<div style="margin:0 16px 4px">${tip("開啟 App 時，到期的項目會自動入帳。扣款前 3 天若預估餘額不足，記帳本首頁會顯示提醒。")}</div><section class="card" style="padding:0 16px"><button class="row" onclick="uiFix();D.ui.lowOff=!D.ui.lowOff;save();render()">${tl("bell","#c9a04a")}<div class="m"><div>手機通知</div><small>扣款前 3 天早上 9 點通知餘額不足（僅 App 版）</small></div><b style="color:${D.ui&&D.ui.lowOff?"var(--sub)":"var(--pri)"}">${D.ui&&D.ui.lowOff?"已關閉":"已開啟"}</b></button></section>`+add}
 // 進行中的放上面；已結束的變灰、收在「已結束」裡
 function recSplit(rows,pad,head){const on=rows.filter(x=>!x.off),off=rows.filter(x=>x.off),gray=h=>h.replace('class="row"','class="row recx"');
  return(on.length||head?`<section class="card" style="padding:${pad}">${head||""}${on.map(x=>x.h).join("")||(head?`<small class="s" style="display:block;padding:4px 16px 12px">沒有進行中的項目</small>`:"")}</section>`:"")+(off.length?`<details class="card recoff" style="padding:0"><summary>已結束（${off.length}）${ic("chevron-down",18)}</summary><div style="padding:${pad}">${off.map(x=>gray(x.h)).join("")}</div></details>`:"")}
