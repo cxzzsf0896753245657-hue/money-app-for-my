@@ -304,7 +304,7 @@ const rid=()=>Date.now()+Math.floor(Math.random()*1e6);
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 let D=null,S={tab:"book",led:"總資產",ym:today().slice(0,7),ct:"exp",sub:"cat",edit:null,f:{},fl:{},rot:0};
 try{D=JSON.parse(localStorage.getItem("mp2"))}catch(e){}
-const APP_VER="2026.12.03w";
+const APP_VER="2026.12.03x";
 // GitHub Actions 每天產生的股價檔（含新加坡股、基金、通膨率）。設定頁沒填網址時就讀這裡。
 const PX_URL="https://raw.githubusercontent.com/cxzzsf0896753245657-hue/money-app-for-my/main/prices.json";
 // 線上更新（僅 App 版）：從 GitHub 讀最新的頁面，有變動就存起來，重新開啟後套用
@@ -600,7 +600,7 @@ function addG(){form("新增目標",`<input id="v1" placeholder="目標名稱"><
 function depG(id){form("存入金額",`<input id="v1" type="number" inputmode="decimal" placeholder="金額（負數代表取出）">`,()=>{if(!+gv("v1"))return false;D.goals.find(g=>g.id==id).saved+=+gv("v1")},openGoal)}
 
 const FL={day:"每天",week:"每週",biweek:"每兩週",month:"每月",year:"每年",nday:"自訂天數"};
-const flT=r=>r.f=="nday"?`每 ${r.nd||1} 天`:FL[r.f],fqM=r=>r.f=="nday"?((r.nd||1)>=28&&(r.nd||1)<=31?1:365/12/(r.nd||1)):({day:365/12,week:52/12,biweek:26/12,month:1,year:1/12}[r.f]||1);
+const flT=r=>r.f=="nday"?`每 ${r.nd||1} 天`:FL[r.f],fqM=r=>r.f=="nday"?365/12/(r.nd||1):({day:365/12,week:52/12,biweek:26/12,month:1,year:1/12}[r.f]||1);
 const ndRow=f=>`<div id="ndr" style="${f.f=="nday"?"":"display:none"}"><label class="row" style="padding:8px 16px">${tl("calendar","#c9a04a",40)}<div class="m"><div>間隔天數</div><small>每隔幾天記一次</small></div><input id="r10" type="number" inputmode="numeric" min="1" placeholder="例如 10" value="${f.nd||""}" style="width:50%;text-align:right;border:0;background:transparent;margin:0;padding:0"></label></div>`;
 const CN={TWD:"新台幣",JPY:"日圓",USD:"美元",EUR:"歐元",CNY:"人民幣",GBP:"英鎊",KRW:"韓元",HKD:"港幣",AUD:"澳幣",SGD:"新加坡幣",THB:"泰銖"};
 function adv(d,f,day,nd){const x=new Date(d+"T00:00");
@@ -927,7 +927,12 @@ function bpTouch(){const m=today().slice(0,7);D.bph=D.bph||{};const o=D.bph[m],n
 function bpD(){const m=bpPast();if(!m)return bpLive();D.bph=D.bph||{};if(!D.bph[m]){D.bph[m]=bpSnapOf();setTimeout(save,0)}return bpN(D.bph[m])}
 const rnd100=v=>Math.round(v/100)*100,rnd1k=v=>Math.round(v/1000)*1000;
 // 預算規劃的「投資」「固定支出」直接跟定期定額／週期記帳連動：每次顯示都重新計算，設定改了就跟著變（不另存）
-function bpAuto(k){if(k!="inv"&&k!="fixed")return[];return D.rec.filter(r=>recOn(r)&&(k=="inv"?r.dca:(!r.dca&&r.type=="exp"))).map(r=>{const c=(D.accs.find(a=>a.id==(r.acc||r.to))||{}).cur;return{n:r.dca?"定期定額・"+holdName(r):recName(r),amt:r.amt*rate(c)*fqM(r),to:r.dca?r.to:0,cat:r.dca?"":fnd("exp",r.cat).p}})
+// 以天／週為週期的項目不換算：算這個月實際會扣幾次（已扣的＋到月底還會扣的）
+const DAYF=["nday","day","week","biweek"];
+function recOccM(r,ym){const a=ym+"-01",[y,m]=ym.split("-").map(Number),z=ym+"-"+String(new Date(y,m,0).getDate()).padStart(2,"0");
+ let n=D.tx.filter(x=>x.date>=a&&x.date<=z&&(x.rid==r.id||(x.rid==null&&x.type==r.type&&x.acc==r.acc&&(r.type!="exp"||x.cat==r.cat)&&Math.abs(x.amt-r.amt)<.01))).length,d=r.next,k=0;
+ while(d<=z&&(!r.end||d<=r.end)&&k++<400){if(d>=a)n++;d=adv(d,r.f,r.day,r.nd)}return n}
+function bpAuto(k){if(k!="inv"&&k!="fixed")return[];const ym=bpRef().slice(0,7);return D.rec.filter(r=>recOn(r)&&(k=="inv"?r.dca:(!r.dca&&r.type=="exp"))).map(r=>{const c=(D.accs.find(a=>a.id==(r.acc||r.to))||{}).cur;return{n:r.dca?"定期定額・"+holdName(r):recName(r),amt:r.amt*rate(c)*(DAYF.includes(r.f)?recOccM(r,ym):fqM(r)),to:r.dca?r.to:0,cat:r.dca?"":fnd("exp",r.cat).p}})
  .reduce((o,x)=>{const y=o.find(q=>q.n==x.n);if(y)y.amt+=x.amt;else o.push(x);return o},[]).map((x,i)=>({id:"a"+i,n:x.n,amt:Math.round(x.amt),auto:1,to:x.to,cat:x.cat}))}
 // 預算項目點進去：定期定額 → 投資帳戶頁；有類別的項目 → 該期間這個類別的支出明細（返回回到預算）
 const bpBk=()=>({bk:S.page||null,by:scrollY});
@@ -992,7 +997,7 @@ function bpImport(k){const b=bpD();let add=[];
  if(k=="daily"){const t=today(),a=addD(t,-89),g={};D.tx.filter(x=>x.type=="exp"&&!x.adj&&x.date>=a&&x.date<=t).forEach(x=>{const p=fnd("exp",x.cat).p;g[p]=(g[p]||0)+val(x)});
   add=Object.entries(g).sort((x,y)=>y[1]-x[1]).slice(0,8).map(([c,v])=>({cat:c,amt:Math.max(100,rnd100(v/3))})).filter(x=>!b.daily.some(y=>y.cat==x.cat))}
  else{const L=D.rec.filter(r=>recOn(r)&&(k=="inv"?r.dca:(!r.dca&&r.type=="exp")));
-  add=L.map(r=>{const c=(D.accs.find(a=>a.id==(r.acc||r.to))||{}).cur,n=r.dca?"定期定額・"+holdName(r):recName(r);return{n,amt:r.amt*rate(c)*fqM(r)}}).reduce((o,x)=>{const y=o.find(q=>q.n==x.n);if(y)y.amt+=x.amt;else o.push(x);return o},[]).map(x=>({n:x.n,amt:Math.max(100,rnd100(x.amt))})).filter(x=>!b[k].some(y=>y.n==x.n))}
+  add=L.map(r=>{const c=(D.accs.find(a=>a.id==(r.acc||r.to))||{}).cur,n=r.dca?"定期定額・"+holdName(r):recName(r);return{n,amt:r.amt*rate(c)*(DAYF.includes(r.f)?recOccM(r,bpRef().slice(0,7)):fqM(r))}}).reduce((o,x)=>{const y=o.find(q=>q.n==x.n);if(y)y.amt+=x.amt;else o.push(x);return o},[]).map(x=>({n:x.n,amt:Math.max(100,rnd100(x.amt))})).filter(x=>!b[k].some(y=>y.n==x.n))}
  if(!add.length){toast(k=="daily"?"沒有可帶入的近期支出":"沒有可帶入的項目（或已帶入過）");return}
  add.forEach(x=>b[k].push({id:rid(),...x}));save();render();toast("已帶入 "+add.length+" 項，可點項目微調")}
 function pgBuds(){return pbar("預算管理")+`<div style="display:flex;justify-content:center;padding-bottom:8px">${mnav().replace('class="mn"','class="mn" style="width:100%;max-width:300px"')}</div>`+budCards()+`<button class="fadd" onclick="pgo('budnew')">${ic("plus",20)}新增</button>`}
