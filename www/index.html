@@ -263,6 +263,7 @@ nav button.t.pop svg{animation:ipop .42s var(--ease-spring)}@keyframes ipop{0%{t
 .lkb{margin:0;padding:0;background:none;border:0;color:var(--pri);font-size:12px;font-weight:600;min-height:0;height:auto;cursor:pointer}
 .nw{white-space:nowrap}
 .pfc .atg{height:20px;padding:0 7px;font-size:11px}.pfc .tr small{font-size:12.5px!important}
+.tgl{flex:none;width:40px;height:24px;min-height:0;margin:0 12px 0 10px;padding:0;border-radius:12px;background:var(--line);position:relative;border:0;transition:background .15s}.tgl i{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}.tgl.on{background:var(--pri)}.tgl.on i{transform:translateX(16px)}.bpr.recx .tgl{filter:none}
 </style><script>window.__errs=[];addEventListener("error",function(e){window.__errs.push(e.message)});setTimeout(function(){if(window.__rendered)return;var d=document.createElement("div");d.style.cssText="padding:24px;font:14px/1.6 sans-serif;color:#333;background:#fff3f3;position:relative;z-index:99";d.textContent="畫面沒有正常載入。請關閉 App 重開；仍然有問題請回報這段訊息："+(window.__errs.join(" | ")||"無");document.body.insertBefore(d,document.body.firstChild)},5000)</script></head><body>
 <div id="main"></div>
 <nav id="nav"></nav>
@@ -303,7 +304,7 @@ const rid=()=>Date.now()+Math.floor(Math.random()*1e6);
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 let D=null,S={tab:"book",led:"總資產",ym:today().slice(0,7),ct:"exp",sub:"cat",edit:null,f:{},fl:{},rot:0};
 try{D=JSON.parse(localStorage.getItem("mp2"))}catch(e){}
-const APP_VER="2026.12.03u";
+const APP_VER="2026.12.03v";
 // GitHub Actions 每天產生的股價檔（含新加坡股、基金、通膨率）。設定頁沒填網址時就讀這裡。
 const PX_URL="https://raw.githubusercontent.com/cxzzsf0896753245657-hue/money-app-for-my/main/prices.json";
 // 線上更新（僅 App 版）：從 GitHub 讀最新的頁面，有變動就存起來，重新開啟後套用
@@ -913,7 +914,7 @@ function budCards(ref){
   <div class="tr" style="font-size:14px"><span>${fmt(sp)}</span><b style="color:${col}">${Math.round(p)}%</b><span class="${left<0?"exp":""}">${left<0?"超支 "+fmt(-left):"剩 "+fmt(left)}</span></div>
   ${b.notify&&p>=80?`<small class="s ${p>100?"exp":""}" style="display:flex;gap:4px;align-items:center;margin-top:6px;color:${col}">${ic("triangle-alert",14)}已使用 ${Math.round(p)}%${p>100?"，已超出預算":"，接近上限"}</small>`:""}</button>`}).join("")}
 /* ===== 預算規劃（分桶） ===== */
-const BPK={fixed:["固定支出","house","#6b8fd6","週期記帳支出自動列入"],daily:["日常變動","shopping-cart","#df8a72","餐飲、交通、購物"],annual:["不定期／年度","tree-palm","#4a9f85","填全年總額，換成每月預留"],inv:["投資","trending-up","#9a86d6","定期定額自動列入"]};
+const BPK={fixed:["固定支出","house","#6b8fd6","開關關閉＝已含在日常"],daily:["日常變動","shopping-cart","#df8a72","餐飲、交通、購物"],annual:["不定期／年度","tree-palm","#4a9f85","填全年總額，換成每月預留"],inv:["投資","trending-up","#9a86d6","定期定額自動列入"]};
 const bpN=b=>{b.inc=b.inc||{amt:0,auto:true};["fixed","daily","annual","inv"].forEach(k=>b[k]=Array.isArray(b[k])?b[k]:[]);return b};
 function bpLive(){D.bp=D.bp||{};return bpN(D.bp)}
 // 每個月的預算各自保留一份（D.bph["YYYY-MM"]）：當月隨設定更新，月份過了就固定；過去月份第一次被打開時，用當下的設定建立一份，之後只改得到那個月
@@ -951,9 +952,9 @@ function bpRow(k,x){const cu=k=="annual",d=k=="daily",Y=S.bpv=="y";let sub="",ba
  if(cu){const sp=x.cat?bpYearSpent(x.cat):0,p=x.amt?sp/x.amt*100:0,col=p>100?"var(--exp)":"var(--pri)";sub=`每月預留 ${fmt(rnd100(x.amt/12))}`+(x.cat?`・${bpYL()}已花約 ${fmt(rnd100(sp))}`:"");if(x.cat)bar=`<div class="sp"><i style="width:${Math.min(100,p)}%;background:${col}"></i></div>`}
  const nm=d?x.cat:x.n;
  if(x.auto)sub=k=="inv"?"自動・依定期定額設定":"自動・依週期記帳設定";else if(x.a&&!sub)sub=k=="inv"?"當月定期定額":"當月週期記帳";
- if(k=="fixed"){if(x.ex)sub="已含在日常，不重複計算";sub+=`<span role="button" class="atg${x.ex?" on":""}" style="margin-left:6px;display:inline-flex;align-items:center;height:22px;vertical-align:1px;filter:none;opacity:1" onclick="event.stopPropagation();bpEx('${esc(x.n).replace(/'/g,"&#39;")}')">${x.ex?"改回計入":"已含在日常"}</span>`}
+ if(k=="fixed"&&x.ex)sub="已含在日常，不重複計算";
  const go=x.to&&D.accs.some(a=>a.id==x.to)?`bpAcc(${x.to})`:x.cat?`bpCat('${esc(x.cat).replace(/'/g,"&#39;")}')`:null,ed=x.auto?null:`bpEdit('${k}',${x.id})`;
- return`<div class="row bpr${x.ex?" recx":""}" style="padding:0 4px 0 0"><button class="m" style="padding:10px 0 10px 16px;text-align:left;min-width:0" onclick="${go||ed||"pgo('recs')"}"><div>${esc(nm)}</div>${sub?`<small>${sub}</small>`:""}${bar}</button><b style="font-variant-numeric:tabular-nums;white-space:nowrap;flex:none;margin-left:8px">${fmt(Y&&!cu?x.amt*12:x.amt)}${cu?"<small style='font-weight:500;display:inline'> /年</small>":"<small style='font-weight:500;display:inline'> "+(Y?"/年":"/月")+"</small>"}</b>${go&&ed?ib("pencil",ed,"編輯"):go?`<span style="width:44px;display:grid;place-items:center;color:var(--sub)">${ic("chevron-right",18)}</span>`:`<span style="width:12px"></span>`}</div>`}
+ return`<div class="row bpr${x.ex?" recx":""}" style="padding:0 4px 0 0"><button class="m" style="padding:10px 0 10px 16px;text-align:left;min-width:0" onclick="${go||ed||"pgo('recs')"}"><div>${esc(nm)}</div>${sub?`<small>${sub}</small>`:""}${bar}</button><b style="font-variant-numeric:tabular-nums;white-space:nowrap;flex:none;margin-left:8px">${fmt(Y&&!cu?x.amt*12:x.amt)}${cu?"<small style='font-weight:500;display:inline'> /年</small>":"<small style='font-weight:500;display:inline'> "+(Y?"/年":"/月")+"</small>"}</b>${k=="fixed"&&!bpPast()?`<button type="button" class="tgl${x.ex?"":" on"}" role="switch" aria-checked="${!x.ex}" aria-label="${x.ex?"已含在日常，按一下改回計入":"計入固定支出，按一下標為已含在日常"}" onclick="bpEx('${esc(x.n).replace(/'/g,"&#39;")}')"><i></i></button>`:go&&ed?ib("pencil",ed,"編輯"):go?`<span style="width:44px;display:grid;place-items:center;color:var(--sub)">${ic("chevron-right",18)}</span>`:`<span style="width:12px"></span>`}</div>`}
 function bpImp(k){return{fixed:"管理週期記帳",daily:"帶入近3月平均",inv:"管理定期定額"}[k]}
 function bpSec(k){const Y=S.bpv=="y",L=bpL(k),[t,i,c,h]=BPK[k],tot=k=="annual"?L.reduce((s,x)=>s+x.amt/12,0):L.reduce((s,x)=>s+(x.ex?0:x.amt),0);
  return`<section class="card" style="padding:0 0 4px"><div style="padding:14px 16px 4px;display:flex;align-items:center;gap:10px">${tl(i,c,36)}<div style="flex:1"><b style="font-size:17px">${t}</b><div style="font-size:12px;color:var(--sub)">${h}</div></div><div style="text-align:right"><b style="font-variant-numeric:tabular-nums">${fmt(rnd100(Y?tot*12:tot))}</b><div style="font-size:12px;color:var(--sub)">${Y?"全年":"每月"}</div></div></div>`+
