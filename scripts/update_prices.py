@@ -112,6 +112,18 @@ def history(mk, sym, today):
     return None
 
 
+def fx_hist(cur):
+    """近 5 年每週一筆的匯率（1 外幣 = ? 台幣），app 用來把外幣持股成本依買入當時匯率換成台幣。"""
+    j = get(f"https://query1.finance.yahoo.com/v8/finance/chart/{cur}TWD=X?range=5y&interval=1wk")
+    r = j["chart"]["result"][0]
+    off = r["meta"].get("gmtoffset", 0)
+    out = {}
+    for t, c in zip(r["timestamp"], r["indicators"]["quote"][0]["close"]):
+        if c:
+            out[_d(t, off).isoformat()] = round(c, 4)
+    return out
+
+
 def fund_nav(code, pages=13):
     """鉅亨網基金淨值（非官方公開介面，可能改版失效）。回傳 {p, pv, d, h}，抓不到回傳 None。
     每頁 10 個交易日，預設抓 13 頁約半年，供定期定額換算。"""
@@ -259,6 +271,14 @@ def main():
         print("移除已不在 symbols.txt 的代號：", ", ".join(gone))
     prices = {k: v for k, v in prices.items() if k in keep_syms}
     out = {"updated": today, "prices": prices}
+    fx = {}
+    for cur in ("SGD", "USD"):
+        try:
+            fx[cur] = fx_hist(cur)
+        except Exception as e:  # noqa: BLE001
+            print(f"{cur} 匯率歷史抓取失敗：{e}")
+    if fx:
+        out["fx"] = fx
     y = max(MANUAL_CPI)
     try:
         c = cpi()
