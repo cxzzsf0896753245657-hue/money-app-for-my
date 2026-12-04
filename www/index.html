@@ -304,7 +304,7 @@ const rid=()=>Date.now()+Math.floor(Math.random()*1e6);
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 let D=null,S={tab:"book",led:"總資產",ym:today().slice(0,7),ct:"exp",sub:"cat",edit:null,f:{},fl:{},rot:0};
 try{D=JSON.parse(localStorage.getItem("mp2"))}catch(e){}
-const APP_VER="2026.12.04a";
+const APP_VER="2026.12.04b";
 // GitHub Actions 每天產生的股價檔（含新加坡股、基金、通膨率）。設定頁沒填網址時就讀這裡。
 const PX_URL="https://raw.githubusercontent.com/cxzzsf0896753245657-hue/money-app-for-my/main/prices.json";
 // 線上更新（僅 App 版）：從 GitHub 讀最新的頁面，有變動就存起來，重新開啟後套用
@@ -453,10 +453,14 @@ function vCht_(){
 function catBud(){const m=(S.cr.z<today()?S.cr.z:today()).slice(0,7),cur=today().slice(0,7),b=m<cur&&D.bph&&D.bph[m]?bpN(D.bph[m]):bpLive(),o={},mo=Math.max(1,Math.round((daysBetween(S.cr.a,S.cr.z)+1)/30.44));
  b.daily.forEach(x=>{if(x.cat)o[x.cat]=(o[x.cat]||0)+x.amt*mo});b.annual.forEach(x=>{if(x.cat)o[x.cat]=(o[x.cat]||0)+x.amt/12*mo});return o}
 const bgTxt=(v,b)=>{const p=Math.round(v/b*100);return`・<span style="color:${p>100?"var(--exp)":p>=80?"#c9a04a":"var(--sub)"}">預算 ${fmt(rnd100(b))}・${p}%</span>`};
+function ctxSub(n){const P=S.page;S.page={...P,s:n,all:n?undefined:1,bk:P,by:scrollY};render();scrollTo(0,0)}
 function ctxGo(b){S.page={t:"ctx",ct:S.ct,sub:S.sub,k:b.dataset.k,s:b.dataset.s||null};render();scrollTo(0,0)}
 function pgCtx(){const P=S.page,c0=P.cr||S.cr,L=D.tx.filter(t=>inL(t)&&!t.adj&&t.type==P.ct&&t.date>=c0.a&&t.date<=c0.z&&(!S.fl.acc||t.acc==+S.fl.acc)&&(!S.fl.mem||t.mem==S.fl.mem)&&(()=>{const c=fnd(P.ct,t.cat);return(P.sub=="cat"?c.p==P.k&&(!P.s||c.n==P.s):P.sub=="acc"?accN(t.acc)==P.k:t.mem==P.k)})()).sort((x,y)=>(y.date+(y.time||"")).localeCompare(x.date+(x.time||""))),tot=L.reduce((s,t)=>s+val(t),0);
  let h=pbar(esc(P.s?P.k+" › "+P.s:P.k))+`<section class="card p"><div class="tr"><span class="s">${c0.a.replace(/-/g,"/")} ～ ${c0.z.slice(5).replace("-","/")}・${P.ct=="exp"?"支出":"收入"}・${L.length} 筆</span></div><div style="font-size:28px;font-weight:800;margin-top:4px" class="${P.ct}">${fmt(tot)}</div></section>`;
  if(!L.length)return h+empty("chart-pie","這段期間沒有紀錄");
+ // 類別：先列子分類，點子分類才看明細
+ if(P.sub=="cat"&&!P.s&&!P.all){const sc={};L.forEach(t=>{const n=fnd(P.ct,t.cat).n;(sc[n]=sc[n]||{v:0,c:0}).v+=val(t);sc[n].c++});const E=Object.entries(sc).sort((x,y)=>y[1].v-x[1].v);
+  if(E.length>1||E[0][0]!=P.k)return h+`<div class="tr" style="padding:4px 20px 6px"><b>子分類</b><button class="lkb" style="font-size:13px" onclick="ctxSub(null)">全部明細 ›</button></div><section class="card" style="padding:0 16px">`+E.map(([n,o])=>`<button class="row" data-s="${esc(n)}" onclick="ctxSub(this.dataset.s)"><div class="m"><div>${esc(n)}</div><small>${o.c} 筆・${Math.round(o.v/tot*100)}%</small><div class="sp"><i style="width:${Math.round(o.v/E[0][1].v*100)}%;background:var(--pri)"></i></div></div><div class="r"><b class="${P.ct}">${fmt(o.v)}</b></div>${ic("chevron-right",18)}</button>`).join("")+`</section>`}
  const g={};L.forEach(t=>(g[t.date]=g[t.date]||[]).push(t));
  return h+Object.keys(g).sort().reverse().map(d=>`<section class="card"><div class="dh"><b>${+d.slice(5,7)} 月 ${+d.slice(8)} 日　週${"日一二三四五六"[new Date(d+"T00:00").getDay()]}</b><span>${fmt(g[d].reduce((s,t)=>s+val(t),0))}</span></div>`+g[d].map(txRow).join("")+`</section>`).join("")}
 function dtT(b){b.classList.toggle("o");b.nextElementSibling.classList.toggle("o")}
