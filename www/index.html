@@ -304,7 +304,7 @@ const rid=()=>Date.now()+Math.floor(Math.random()*1e6);
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 let D=null,S={tab:"book",led:"總資產",ym:today().slice(0,7),ct:"exp",sub:"cat",edit:null,f:{},fl:{},rot:0};
 try{D=JSON.parse(localStorage.getItem("mp2"))}catch(e){}
-const APP_VER="2026.12.03x";
+const APP_VER="2026.12.04a";
 // GitHub Actions 每天產生的股價檔（含新加坡股、基金、通膨率）。設定頁沒填網址時就讀這裡。
 const PX_URL="https://raw.githubusercontent.com/cxzzsf0896753245657-hue/money-app-for-my/main/prices.json";
 // 線上更新（僅 App 版）：從 GitHub 讀最新的頁面，有變動就存起來，重新開啟後套用
@@ -319,7 +319,7 @@ async function otaCheck(manual){if(!isApp()){if(manual)toast("網頁版每次開
  catch(e){if(manual)toast("檢查更新失敗，請確認網路")}}
 setTimeout(()=>{try{localStorage.removeItem("ota_try")}catch(e){}otaCheck()},4000);
 try{const ov=localStorage.getItem("mp_ver");if(ov!==APP_VER){const raw=localStorage.getItem("mp2");if(raw){localStorage.setItem("mp2_bak",raw);localStorage.setItem("mp2_bak_ver",ov||"舊版")}localStorage.setItem("mp_ver",APP_VER)}}catch(e){}
-function save(){try{bpTouch()}catch(e){}clearTimeout(save.t);save.t=setTimeout(schedLow,1500);try{localStorage.setItem("mp2",JSON.stringify(D))}catch(e){}
+function save(){LOTC.clear();CAC.clear();try{bpTouch()}catch(e){}clearTimeout(save.t);save.t=setTimeout(schedLow,1500);try{localStorage.setItem("mp2",JSON.stringify(D))}catch(e){}
  try{const P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Preferences;if(P){clearTimeout(window.__pt);window.__pt=setTimeout(()=>{try{P.set({key:"mp2",value:JSON.stringify(D)})}catch(e){}},600)}}catch(e){}}
 function seedMore(){const ad=(x,n)=>{const d=new Date(x+"T00:00");d.setDate(d.getDate()+n);return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};let k=1000,r=7;const R=()=>(r=(r*9301+49297)%233280)/233280,L="日用總資產",t0=today(),T=(date,type,cat,amt,acc,note,mem,to)=>D.tx.push({id:++k,time:"12:00:00",date,type,cat,amt,acc,mem:mem||"自己",led:L,note:note||"",cur:(D.accs.find(x=>x.id==acc)||{}).cur||"TWD",...(to?{to}:{})});
  D.accs.push({id:10,n:"元大台灣50",t:"股票",init:0,st:"on",isd:ad(t0,-360),hold:[{id:101,mk:"tw",sym:"0050",n:"0050",sh:650,cost:120000,p:190.5,bd:ad(t0,-360)}]},
@@ -339,7 +339,7 @@ function seed0(){
  D={leds:[{n:"日用總資產",i:"notebook"},{n:"代購",i:"shopping-bag"},{n:"旅行",i:"tree-palm"}],mems:["自己","家人"],budget:480000,
  accs:[{id:1,n:"現金",t:"現金",init:6000},{id:2,n:"國泰信用卡",t:"信用卡",init:0},{id:3,n:"富邦信用卡",t:"信用卡",init:0},{id:4,n:"郵局",t:"金融卡",init:120000}],tx:[]};
  [[1,"inc","未分組/薪水",50871,4,"自己","日用總資產","10 月薪資"],[3,"exp","生活/生活用品",9715,2,"自己","日用總資產","日用品採買"],[5,"exp","交通/機車",3500,1,"自己","日用總資產","維修"],[8,"exp","娛樂/遊戲",15206,3,"自己","日用總資產","訂閱與遊戲"],[12,"exp","飲食/外食",2400,1,"家人","日用總資產","聚餐"],[20,"exp","父母/禮物",4800,2,"家人","代購","代購禮物"],[26,"exp","寵物/飼料",909,1,"自己","日用總資產","飼料"],[28,"exp","生活/水電",338,4,"自己","日用總資產","電費"],[29,"exp","飲食/買菜",325,1,"自己","日用總資產","買菜"]].forEach((r,i)=>D.tx.push({id:i+1,date:d(r[0]),type:r[1],cat:r[2],amt:r[3],acc:r[4],mem:r[5],led:r[6],note:r[7]}))}
-function fix(){D.cats=D.cats||JSON.parse(JSON.stringify(C0));C=D.cats;["exp","inc"].forEach(t=>{C[t]=(Array.isArray(C[t])?C[t]:[]).filter(p=>p&&p.n);C[t].forEach(p=>{p.s=(Array.isArray(p.s)?p.s:[]).filter(x=>Array.isArray(x)&&x[0]!=null);if(!p.s.length)p.s=[[p.n,p.i||"package"]]});if(!C[t].length)C[t]=JSON.parse(JSON.stringify(C0[t]))});D.leds=(D.leds||[]).filter(l=>l&&l.n);D.accs=(D.accs||[]).filter(a=>a&&a.id!=null);D.tx=(D.tx||[]).filter(Boolean);D.tx.forEach(t=>{if(t.adj)t.cat=""});D.rec=(D.rec||[]).filter(Boolean);D.buds=(D.buds||[]).filter(Boolean);D.goals=(D.goals||[]).filter(Boolean);["exp","inc"].forEach(t=>C[t].forEach(p=>{p.i=EMO[p.i]||p.i;p.s.forEach(s=>s[1]=EMO[s[1]]||s[1])}));D.leds.forEach(l=>l.i=EMO[l.i]||l.i);D.goals=D.goals||[];D.plan=Object.assign({age:30,ret:65,sal:50000,svc:5,self:0,sg:2,lr:3,lb:0,exp:60,wr:4,inf:2,pen:30000,asset:100,mon:2,rr:5,mcStart:1500,mcWd:60,mcYears:30,mcRet:5,mcSd:12,mcInf:2},D.plan||{});D.rec=D.rec||[];delete D.rem;if(D.budget!=null&&!D.buds){D.buds=D.budget?[{id:rid(),kind:"global",period:"year",amt:D.budget,cats:[],accs:[],mems:[],led:"總資產",note:"從舊系統升級創建",notify:true}]:[];delete D.budget}D.buds=D.buds||[];delete D.tags;D.rates=Object.assign({USD:31.5,JPY:0.21,EUR:34.2,CNY:4.4,GBP:40,KRW:0.023,HKD:4,AUD:20.5,SGD:23.5,THB:0.9},D.rates||{});D.accs.forEach(a=>{a.cur=a.cur||"TWD";if(!a.st)a.st=a.off?"off":"on";delete a.off});D.tx.forEach(t=>t.cur=t.cur||"TWD");caMig();dlMig2();runRec();runTD();syncBdAll();D.accs.forEach(rebuildDl)}
+function fix(){D.cats=D.cats||JSON.parse(JSON.stringify(C0));C=D.cats;["exp","inc"].forEach(t=>{C[t]=(Array.isArray(C[t])?C[t]:[]).filter(p=>p&&p.n);C[t].forEach(p=>{p.s=(Array.isArray(p.s)?p.s:[]).filter(x=>Array.isArray(x)&&x[0]!=null);if(!p.s.length)p.s=[[p.n,p.i||"package"]]});if(!C[t].length)C[t]=JSON.parse(JSON.stringify(C0[t]))});D.leds=(D.leds||[]).filter(l=>l&&l.n);D.accs=(D.accs||[]).filter(a=>a&&a.id!=null);D.tx=(D.tx||[]).filter(Boolean);D.tx.forEach(t=>{if(t.adj)t.cat=""});D.rec=(D.rec||[]).filter(Boolean);D.buds=(D.buds||[]).filter(Boolean);D.goals=(D.goals||[]).filter(Boolean);["exp","inc"].forEach(t=>C[t].forEach(p=>{p.i=EMO[p.i]||p.i;p.s.forEach(s=>s[1]=EMO[s[1]]||s[1])}));D.leds.forEach(l=>l.i=EMO[l.i]||l.i);D.goals=D.goals||[];D.plan=Object.assign({age:30,ret:65,sal:50000,svc:5,self:0,sg:2,lr:3,lb:0,exp:60,wr:4,inf:2,pen:30000,asset:100,mon:2,rr:5,mcStart:1500,mcWd:60,mcYears:30,mcRet:5,mcSd:12,mcInf:2},D.plan||{});D.rec=D.rec||[];delete D.rem;if(D.budget!=null&&!D.buds){D.buds=D.budget?[{id:rid(),kind:"global",period:"year",amt:D.budget,cats:[],accs:[],mems:[],led:"總資產",note:"從舊系統升級創建",notify:true}]:[];delete D.budget}D.buds=D.buds||[];delete D.tags;D.rates=Object.assign({USD:31.5,JPY:0.21,EUR:34.2,CNY:4.4,GBP:40,KRW:0.023,HKD:4,AUD:20.5,SGD:23.5,THB:0.9},D.rates||{});D.accs.forEach(a=>{a.cur=a.cur||"TWD";if(!a.st)a.st=a.off?"off":"on";delete a.off});D.tx.forEach(t=>t.cur=t.cur||"TWD");caMig2();dlMig3();runRec();runTD();syncBdAll()}
 function clr(){D={leds:[{n:"日用總資產",i:"notebook"}],mems:["自己"],budget:0,accs:[{id:1,n:"現金",t:"現金",init:0}],tx:[]};UH={};UHK=null;udb("readwrite",s=>s.clear());fix();save();closeM();render()}
 const inL=t=>!t.adj&&(S.led=="總資產"||t.led==S.led);
 const cx=()=>D.tx.filter(t=>inL(t)&&(S.br?t.date>=S.br.a&&t.date<=S.br.z:t.date.startsWith(S.ym))).sort((a,b)=>b.date.localeCompare(a.date)||(b.time||"").localeCompare(a.time||"")||b.id-a.id);
@@ -348,7 +348,13 @@ const sums=L=>{let i=0,e=0;L.forEach(t=>{if(t.adj)return;if(t.type=="inc")i+=val
 const accN=id=>(D.accs.find(a=>a.id==id)||{n:"?"}).n;
 function toAmt(t){if(t.toAmt!=null)return t.toAmt;const ta=D.accs.find(x=>x.id==t.to);return t.amt*rate(t.cur)/rate(ta&&ta.cur)}
 function dl(t,id){if(t.type=="trf")return t.acc==id?-t.amt:t.to==id?toAmt(t):0;return t.acc==id?(t.type=="inc"?t.amt:-t.amt):0}
-function bal(a,upto){let s=a.init;for(const t of D.tx)if(!upto||t.date<=upto)s+=dl(t,a.id);if(a.hold)for(const h of a.hold)if(h.dl)for(const q of h.dl)if(!upto||q.d<=upto)s+=q.a;return s}
+// 帳面金額：一般帳戶＝期初＋記錄；有持股的帳戶＝max(現金記錄＋帳外買入, 全部買入成本)
+// （買入成本與日期來自 holdLots，跟報酬率、配息用同一份，不另外推算）
+function bal(a,upto){let s=a.init;for(const t of D.tx)if(!upto||t.date<=upto)s+=dl(t,a.id);return a.hold&&a.hold.length?bookOf(a,s,upto):s}
+function bookOf(a,cash,upto){let all=0,ext=0;for(const h of a.hold)for(const[d,v,e]of holdLots(h,a))if(!upto||d<=upto){all+=v;if(e)ext+=v}return Math.max(cash+ext,all)}
+// 每檔持股的買入紀錄 [日期, 金額(帳戶幣別), 是否帳外資金]；每次存檔／重畫時清快取
+const LOTC=new Map();
+function holdLots(h,a){if(LOTC.has(h))return LOTC.get(h);const F=holdFlows(h,a,1)||[],L=F.filter(x=>x[1]<0).map(x=>[x[0],-x[1],/不扣款/.test(x[2]||"")]);LOTC.set(h,L);return L}
 function tab(t){S.tab=t;render();scrollTo(0,S.rs||0)}
 function mv(n){S.fx=(n>0?"nr":"nl")+"@b";if(S.br){S.br=crShift(S.br,n);render();return}let[y,m]=S.ym.split("-").map(Number);m+=n;if(m<1){m=12;y--}if(m>12){m=1;y++}S.ym=y+"-"+String(m).padStart(2,"0");render()}
 function toast(s){const e=document.createElement("div");e.className="toast";e.textContent=s;document.body.appendChild(e);setTimeout(()=>e.classList.add("out"),1400);setTimeout(()=>e.remove(),1640)}
@@ -362,7 +368,7 @@ function mvGo(){const c=mvDir(),m=$("main");m.className="";if(!c)return;void m.o
 function cuRun(){S.nv=S.nv||{};document.querySelectorAll("[data-cu]").forEach(el=>{const k=el.dataset.cu,t=el.textContent,m=t.match(/[\d,]+(?:\.\d+)?/);if(!m)return;const to=parseFloat(m[0].replace(/,/g,"")),from=S.nv[k];S.nv[k]=to;if(from===undefined||from===to||!isFinite(from))return;
  const dec=(m[0].split(".")[1]||"").length,pre=t.slice(0,m.index),suf=t.slice(m.index+m[0].length),t0=performance.now(),st=n=>{if(!el.isConnected)return;const p=Math.min(1,(n-t0)/480),v=from+(to-from)*(1-Math.pow(1-p,3));if(p<1){el.textContent=pre+v.toLocaleString("en-US",{minimumFractionDigits:dec,maximumFractionDigits:dec})+suf;requestAnimationFrame(st)}else el.textContent=t};requestAnimationFrame(st)})}
 function fxSplit(f){const p=(f||"").split("@");return[p[0],p[1]||"b"]}
-function render(){const m=$("main");let f=S.fx;
+function render(){LOTC.clear();CAC.clear();const m=$("main");let f=S.fx;
  if(f&&m.children.length&&S.pkk===(S.page?"p:"+S.page.t:"t:"+S.tab)){const[k,r]=fxSplit(f),R=m.querySelectorAll('.fxr[data-r="'+r+'"]');
   if(!R.length)S.fx=0;else{if(S.fxp)return;S.fxp=1;R.forEach(e=>e.classList.add(k=="nr"?"xol":k=="nl"?"xor":"xo"));setTimeout(()=>{S.fxp=0;render0();cuRun()},120);return}}
  render0();cuRun()}
@@ -942,17 +948,19 @@ function bpCat(cat){const r=bpRef(),Y=S.bpv=="y",a=Y?r.slice(0,4)+"-01-01":r.sli
 // 本月：與自動項目同名的手動項目移除；投資裡「定期定額・」開頭的手動項目一律由自動項目取代（定期定額刪除後不殘留）
 function bpL(k){const b=bpD();let L;if(bpPast())L=b[k];else{const A=bpAuto(k),an=new Set(A.map(x=>x.n)),bad=x=>an.has(x.n)||(k=="inv"&&/^定期定額・/.test(x.n||""));if(b[k].some(bad)){b[k]=b[k].filter(x=>!bad(x));save()}L=[...A,...b[k]]}
  // 固定支出裡標記「已含在日常」的項目（b.exD[名稱]）：不計入固定支出，日常類別的已用金額照常算進去
- return k=="fixed"&&b.exD?L.map(x=>b.exD[x.n]?{...x,ex:1}:x):L}
-function bpEx(n){const b=bpLive();b.exD=b.exD||{};if(b.exD[n])delete b.exD[n];else b.exD[n]=1;save();render()}
+ // 沒手動設定時自動判斷：日常變動裡有同一個類別的預算 → 視為已含在日常
+ if(k!="fixed")return L;const ex=b.exD||{},dc=new Set(b.daily.map(x=>x.cat));return L.map(x=>(ex[x.n]!=null?ex[x.n]:x.cat&&dc.has(x.cat))?{...x,ex:1}:x)}
+function bpEx(n){const b=bpLive(),x=bpL("fixed").find(q=>q.n==n);b.exD=b.exD||{};b.exD[n]=x&&x.ex?0:1;save();render()}
 // 週期記帳產生的支出：沒標「已含在日常」時已算在固定支出，日常類別的已用金額要扣掉，避免重複
-function recTxFixed(x){const b=bpD(),ex=b.exD||{};return D.rec.some(r=>!r.dca&&r.type=="exp"&&!ex[recName(r)]&&(x.rid==r.id||(x.rid==null&&r.cat==x.cat&&r.acc==x.acc&&Math.abs(r.amt-x.amt)<.01)))}
+const fixRecs=()=>{const exN=new Set(bpL("fixed").filter(q=>q.ex).map(q=>q.n));return D.rec.filter(r=>!r.dca&&r.type=="exp"&&!exN.has(recName(r)))};
+function recTxFixed(x,FR){return FR.some(r=>(x.rid==r.id||(x.rid==null&&r.cat==x.cat&&r.acc==x.acc&&Math.abs(r.amt-x.amt)<.01)))}
 // 圖表的「預算」分頁跟著上方選的期間算（期間結束日，最晚到今天）；其他地方用今天
 function bpRef(){const t=today();if(S.tab=="cht"&&!S.page&&S.ct=="bud"&&S.cr&&S.cr.z){const z=S.cr.z<t?S.cr.z:t;return S.cr.a&&S.cr.a>z?S.cr.a:z}return t}
 const bpML=()=>{const r=bpRef(),t=today();return r.slice(0,7)==t.slice(0,7)?"本月":+r.slice(5,7)+" 月"},bpYL=()=>{const r=bpRef();return r.slice(0,4)==today().slice(0,4)?"今年":r.slice(0,4)+" 年"};
 function bpAvgInc(){const t=bpRef(),a=addD(t,-89),s=D.tx.filter(x=>x.type=="inc"&&!x.adj&&x.date>=a&&x.date<=t).reduce((m,x)=>m+val(x),0);return rnd1k(s/3)}
 function bpInc(){const b=bpD();return b.inc.auto?bpAvgInc():b.inc.amt}
-function bpMonthSpent(cat,nf){const m=bpRef().slice(0,7);return D.tx.filter(x=>x.type=="exp"&&!x.adj&&x.date.slice(0,7)==m&&(!cat||fnd("exp",x.cat).p==cat)&&!(nf&&recTxFixed(x))).reduce((s,x)=>s+val(x),0)}
-function bpYearSpent(cat,nf){const r=bpRef(),y=r.slice(0,4);return D.tx.filter(x=>x.type=="exp"&&!x.adj&&x.date.slice(0,4)==y&&x.date<=r&&(!cat||fnd("exp",x.cat).p==cat)&&!(nf&&recTxFixed(x))).reduce((s,x)=>s+val(x),0)}
+function bpMonthSpent(cat,nf){const m=bpRef().slice(0,7),FR=nf?fixRecs():[];return D.tx.filter(x=>x.type=="exp"&&!x.adj&&x.date.slice(0,7)==m&&(!cat||fnd("exp",x.cat).p==cat)&&!(nf&&recTxFixed(x,FR))).reduce((s,x)=>s+val(x),0)}
+function bpYearSpent(cat,nf){const r=bpRef(),y=r.slice(0,4),FR=nf?fixRecs():[];return D.tx.filter(x=>x.type=="exp"&&!x.adj&&x.date.slice(0,4)==y&&x.date<=r&&(!cat||fnd("exp",x.cat).p==cat)&&!(nf&&recTxFixed(x,FR))).reduce((s,x)=>s+val(x),0)}
 function bpSum(){const b=bpD(),f=bpL("fixed").reduce((s,x)=>s+(x.ex?0:x.amt),0),d=b.daily.reduce((s,x)=>s+x.amt,0),a=b.annual.reduce((s,x)=>s+x.amt/12,0),i=bpL("inv").reduce((s,x)=>s+x.amt,0),inc=bpInc();return{inc,f,d,a,i,left:inc-f-d-a-i}}
 function bpBar(l,v,c,tot){return`<i style="width:${tot>0?Math.max(0,Math.min(100,v/tot*100)):0}%;background:${c}" title="${l}"></i>`}
 function bpRow(k,x){const cu=k=="annual",d=k=="daily",Y=S.bpv=="y";let sub="",bar="";
@@ -1059,7 +1067,8 @@ function buckets(a,z){const t=today();if(z>t)z=t;const list=[],ix={};if(a>z)retu
  return{mode:"month",list,ix}}
 function balAt(dates){const ev=[];D.tx.forEach(t=>{if(t.type=="trf"){ev.push([t.date,t.acc,-t.amt]);if(t.to!=null)ev.push([t.date,t.to,toAmt(t)])}else ev.push([t.date,t.acc,t.type=="inc"?t.amt:-t.amt])});
  ev.sort((x,y)=>x[0]<y[0]?-1:x[0]>y[0]?1:0);const cur={};D.accs.forEach(a=>cur[a.id]=a.init);const out=[];let i=0;
- for(const d of dates){while(i<ev.length&&ev[i][0]<=d){cur[ev[i][1]]+=ev[i][2];i++}out.push({...cur})}return out}
+ const HA=D.accs.filter(a=>a.hold&&a.hold.length);
+ for(const d of dates){while(i<ev.length&&ev[i][0]<=d){cur[ev[i][1]]+=ev[i][2];i++}const o={...cur};HA.forEach(a=>o[a.id]=bookOf(a,cur[a.id],d));out.push(o)}return out}
 function trend(){
  const B0=buckets(S.cr.a,S.cr.z);if(!B0.list.length)return empty("chart-line","這個期間還沒有資料");
  return S.ct=="ast"?trendAst(B0):trendFlow()}
@@ -1191,8 +1200,15 @@ function astChart(B,sv,v,mv){
 const HT=["股票","基金","債券"];
 function hcur(h){return h.mk=="us"?"USD":h.mk=="sg"?"SGD":"TWD"}
 function hconv(h,a){return rate(hcur(h))/rate(a.cur)}
-// 外幣持股的成本（帳戶幣別）：h.ca 記每次買入時實際付出的金額（依當時匯率）；沒有記錄時用今日匯率換算
-function costA(h,a){return hcur(h)==(a.cur||"TWD")?h.cost:h.ca!=null?h.ca:h.cost*hconv(h,a)}
+// 外幣持股的成本（帳戶幣別）：手動填了（h.caM）就用 h.ca；否則自動＝每次定期定額實際扣的金額＋其餘成本依首次買入日的匯率換算
+// 匯率歷史來自雲端 prices.json（每週一筆）；沒有資料時用今日匯率
+function fxAt(cur,d){if(cur=="TWD")return 1;const H=D.fxh&&D.fxh[cur];if(H&&d){let b=null;for(const k in H)if(k<=d&&(!b||k>b))b=k;if(b)return H[b];const ks=Object.keys(H).sort();if(ks.length)return H[ks[0]]}return rate(cur)}
+const CAC=new Map();
+function costA(h,a){const ac=a.cur||"TWD",hc=hcur(h);if(hc==ac)return h.cost;if(h.caM&&h.ca!=null)return h.ca;if(CAC.has(h))return CAC.get(h);
+ const fa=d=>fxAt(hc,d)/fxAt(ac,d),nm="定期定額 "+(h.n||h.sym);let tA=0,tH=0;
+ (h.dl||[]).filter(q=>!q.est).forEach(q=>{tA+=q.a;tH+=q.a/fa(q.d)});
+ D.tx.forEach(x=>{if(x.type=="trf"&&x.to==a.id&&x.acc!=a.id&&(x.hid==h.id||(x.hid==null&&(x.note||"").includes(nm)))){const v=x.amt*rate(x.cur)/rate(ac);tA+=v;tH+=v/fa(x.date)}});
+ const rest=Math.max(0,h.cost-tH),v=Math.round((tA*Math.min(1,h.cost/(tH||1))+rest*fa(h.bd||today()))*100)/100;CAC.set(h,v);return v}
 function unreal(a){return(a.hold||[]).reduce((s,h)=>s+(h.p?h.sh*h.p*hconv(h,a)-costA(h,a):0),0)}
 function balV(a){return bal(a)+unreal(a)}
 // 每天記下各帳戶的未實現損益（帳戶幣別），資產趨勢「含未實現」折線用。
@@ -1213,21 +1229,16 @@ function normSym(mk,v){v=String(v||"").trim().toUpperCase();return mk=="sg"?v.re
 function histKey(h){return h.mk+":"+h.sym}
 function histPx(h,date){const H=(D.hist||{})[histKey(h)];if(!H)return null;let best=null,mx="";for(const d in H){if(d>mx)mx=d;if(d<=date&&(!best||d>best))best=d}
  return best&&(mx>=date||(D.pxDate&&D.pxDate>=date))?{p:H[best],d:best}:null}
-function buyAt(h,amtH,p,amtA){h.sh=Math.round((h.sh+amtH/p)*1e6)/1e6;h.cost=Math.round((h.cost+amtH)*100)/100;if(h.ca!=null&&amtA!=null)h.ca=Math.round((h.ca+amtA)*100)/100}
+function buyAt(h,amtH,p,amtA){h.sh=Math.round((h.sh+amtH/p)*1e6)/1e6;h.cost=Math.round((h.cost+amtH)*100)/100;if(h.caM&&h.ca!=null&&amtA!=null)h.ca=Math.round((h.ca+amtA)*100)/100}
 function dcaBuy(r,x){const a=D.accs.find(q=>q.id==r.to),h=a&&(a.hold||[]).find(q=>q.id==r.hid);if(!h)return;
  if(!h.bd)h.bd=x.date;if(!r.acc)dlAdd(h,r,x.date,x.amt);const amtH=x.amt*rate(x.cur)/rate(hcur(h));x.note=(x.note?x.note+"・":"")+"定期定額 "+(h.n||h.sym);x.hid=h.id;
  if(h.mk=="man"){if(h.p>0)buyAt(h,amtH,h.p);else h.pend=(h.pend||0)+amtH;return}
  const amtA=x.amt*rate(x.cur)/rate(a.cur||"TWD"),q=histPx(h,x.date);if(q)buyAt(h,amtH,q.p,amtA);else(h.pl=h.pl||[]).push({d:x.date,a:amtH,t:amtA})}
 // 「不扣款」定期定額沒有轉帳紀錄，每次買入記在 h.dl（帳戶幣別），XIRR 當作投入本金
 function dlAdd(h,r,d,a){h.dl=h.dl||[];if(!h.dl.some(q=>q.r==r.id&&q.d==d))h.dl.push({d,a:+a,r:r.id})}
-// 「不扣款」定期定額的推算紀錄（est）：從開始日（r.sd，沒有就首次買入日）到下次扣款前，由近往遠取，取到持股成本中沒有其他投入紀錄可解釋的金額為止
-function rebuildDl(a){const H=a.hold||[];H.forEach(h=>{if(h.dl)h.dl=h.dl.filter(q=>!q.est)});const R2=D.rec.filter(r=>r.dca&&!r.acc&&r.to==a.id&&r.amt>0&&r.next);if(!H.length||!R2.length)return;
- const{C,cb}=accC(a,1),real=H.reduce((s,h)=>s+(h.dl||[]).reduce((t,q)=>t+q.a,0),0),E=-C.reduce((s,x)=>s+x[1],0)+real,pend=H.reduce((s,h)=>s+pendAmt(h)*hconv(h,a),0),U=cb+pend-Math.max(0,E);if(!(U>0))return;
- const K=[];R2.forEach(r=>{const h=H.find(q=>q.id==r.hid),st=r.sd||(h&&h.bd);if(!h||!st)return;let d=r.f=="month"?firstOn(st,r.day||+r.next.slice(8)):st,n=0;while(d<r.next&&(!r.end||d<=r.end)&&n++<600){if(!(h.dl||[]).some(q=>q.r==r.id&&q.d==d))K.push({h,r,d});d=adv(d,r.f,r.day,r.nd)}});
- K.sort((x,y)=>y.d.localeCompare(x.d));let c=0;for(const k of K){if(c+k.r.amt/2>U)break;k.h.dl=k.h.dl||[];k.h.dl.push({d:k.d,a:+k.r.amt,r:k.r.id,est:1});c+=k.r.amt}}
-// 推算紀錄會跟著持股成本變動：每次開 App 與修改持股後重算（實際記錄到的買入不動）
-function caMig(){if(D.ca1)return;D.ca1=1;D.accs.forEach(a=>(a.hold||[]).forEach(h=>{if(hcur(h)!=(a.cur||"TWD")&&h.ca==null&&h.cost>0)h.ca=Math.round(h.cost*hconv(h,a)*100)/100}))}
-function dlMig2(){if(D.dl2)return;D.dl2=1;D.accs.forEach(a=>{(a.hold||[]).forEach(h=>delete h.dl);rebuildDl(a)})}
+// 舊版的推算紀錄（est）已不需要：買入時間統一由 holdLots 依定期定額設定推算
+function caMig2(){if(D.ca2)return;D.ca2=1;D.accs.forEach(a=>(a.hold||[]).forEach(h=>{if(h.ca==null)return;if(hcur(h)==(a.cur||"TWD")){delete h.ca;return}const t=h.cost*hconv(h,a);if(t>0&&Math.abs(h.ca-t)/t<.005)delete h.ca;else h.caM=1}))}
+function dlMig3(){if(D.dl3)return;D.dl3=1;D.accs.forEach(a=>(a.hold||[]).forEach(h=>{if(h.dl){h.dl=h.dl.filter(q=>!q.est);if(!h.dl.length)delete h.dl}}))}
 function resolveDca(){let n=0;D.accs.forEach(a=>(a.hold||[]).forEach(h=>{if(!(h.pl&&h.pl.length))return;h.pl=h.pl.filter(it=>{const q=histPx(h,it.d);if(!q)return true;buyAt(h,it.a,q.p,it.t!=null?it.t:it.a*hconv(h,a));n++;return false})}));return n}
 function perfTxt(h,ac){const a=[],p=h.perf,d=h.dv,f=v=>(v>=0?"+":"")+v.toFixed(1)+"%",c=v=>`<span class="${v>=0?"inc":"exp"}">${f(v)}</span>`;
  if(p){const q=[["1","1年"],["3","3年"],["5","5年"]].filter(([k])=>p[k]!=null).map(([k,l])=>l+" "+c(p[k]));if(q.length)a.push("年化 "+q.join("・"))}
@@ -1274,25 +1285,11 @@ function fxCard(a){if(!a||!a.cur||a.cur=="TWD"||(a.hold||[]).length||HT.includes
  const pl=b>0?b*(now-x.avg):null;
  return`<section class="card p"><div class="tr"><b>平均匯率</b><button class="pill" style="margin:0" onclick="editAcc(${a.id})">${ic("pencil",14)}修改</button></div><div class="dg"><div><small>平均買入</small><b>${p2(x.avg)}</b><small>TWD / ${a.cur}</small></div><div><small>目前匯率</small><b>${p2(now)}</b><small>TWD / ${a.cur}</small></div><div><small>匯兌損益</small><b class="${pl==null?"":pl>=0?"inc":"exp"}">${pl==null?"-":(pl>=0?"+":"-")+n0(Math.abs(pl))}</b><small>約 TWD</small></div></div>${tip("平均匯率依「換匯」紀錄加權計算；換出外幣時平均匯率不變。損益是用目前餘額估算的。")}</section>`}
 const DIVRE=/配息|股利|股息|利息|息/;
-function accC(a,noDl){const T=D.tx.filter(x=>x.type=="trf"&&(x.acc==a.id||x.to==a.id)),all=D.tx.filter(x=>dl(x,a.id)!=0),first=all.reduce((m,x)=>!m||x.date<m?x.date:m,""),H=a.hold||[],cb=H.reduce((s,h)=>s+costA(h,a),0),d0=a.isd&&(!first||a.isd<first)?a.isd:(first||a.isd),C=[];
- if(a.init>0&&d0)C.push([d0,-a.init,"期初餘額"]);
- T.forEach(x=>{const v=-dl(x,a.id);C.push([x.date,v,v<0?"轉入":"轉出"])});
- if(H.length)D.tx.filter(x=>x.type=="inc"&&x.acc==a.id&&!DIVRE.test((x.cat||"")+(x.note||""))).forEach(x=>C.push([x.date,-x.amt,"收入（視為投入）"]));
- if(!noDl)H.forEach(h=>(h.dl||[]).forEach(q=>C.push([q.d,-q.a,"定期定額（不扣款）"+(q.est?"・推算":"")])));
- if(H.length)D.tx.filter(x=>x.type=="exp"&&x.acc==a.id&&!/手續費|稅|費/.test((x.cat||"")+(x.note||""))).forEach(x=>C.push([x.date,x.amt,"支出（視為取回）"]));
- return{C,H,cb,d0}}
-// 「不扣款」買入：錢從帳外來，金額算進投資帳戶餘額（bal 會加上 h.dl）
-const dlTot=a=>(a.hold||[]).reduce((s,h)=>s+(h.dl||[]).reduce((t,q)=>t+q.a,0),0);
-// 有持股的帳戶：用各持股的實際買入時間（同上方單一持股年化）＋配息收入；帳戶裡的閒置現金不列入
 function accFlows(a,conv){const H0=(a.hold||[]).filter(h=>h.cost>0);if(H0.length){const F=[];let V=0;
   H0.forEach(h=>{const f=holdFlows(h,a);if(!f)return;const t=f.pop();F.push(...f.map(x=>[x[0],x[1],(h.n||h.sym)+"・"+x[2]]));V+=t[1]});
   if(!H0.some(h=>dvrOn(h).length))D.tx.filter(x=>x.type=="inc"&&x.acc==a.id&&DIVRE.test((x.cat||"")+(x.note||""))).forEach(x=>F.push([x.date,x.amt*rate(x.cur)/rate(a.cur),"配息（收入紀錄）"]));
   if(F.length&&V>0){const G=F.map(x=>[x[0],x[1]*conv,x[2]]);G.push([today(),V*conv,"持股市值"]);G.k=1;return G}}
- const{C,H,cb,d0}=accC(a);
- const N=-C.reduce((s,x)=>s+x[1],0);let k=1;
- if(H.length&&cb>0){if(!C.length||N<=0){if(d0){C.length=0;C.push([d0,-cb,"持股成本（無可用投入紀錄）"])}}else if(Math.abs(N-cb)/cb>.02){k=cb/N}}
- const F=C.map(([d,v,l])=>[d,v*k*conv,l]);F.k=k;
- const V=balV(a);if(V>0)F.push([today(),V*conv,"目前市值"]);return F}
+ return[]}
 const cumOf=F=>{const o=-F.filter(x=>x[1]<0).reduce((s,x)=>s+x[1],0),i=F.filter(x=>x[1]>0).reduce((s,x)=>s+x[1],0);return o>0?i/o-1:null};
 // 未滿 1 年不換算成年化（避免短期漲跌被放大），改顯示累積報酬
 function xirrOf(F,accs){if(F.length<2)return null;const d0=F.reduce((m,x)=>x[0]<m?x[0]:m,F[0][0]),days=daysB(d0,today());if(days<365)return{short:1,days,cum:cumOf(F)};const r=xirrSolve(F);if(r==null)return null;
@@ -1362,16 +1359,16 @@ function holdCard(a){const H=a.hold||[],fc=a.cur&&a.cur!="TWD",N=v=>fc?sn(v)+f3(
   return`<button class="row" onclick="editHold(${a.id},${h.id})">${tl("trending-up",h.p?(q>=0?"#3f9a7e":"#cc6468"):"#6f7a93",40)}<div class="m"><div>${esc(h.n||h.sym)} <small style="display:inline">${esc(h.sym)}</small></div><small><span class="nw">${sh4(h.sh)}${u}</span>・<span class="nw">均成本 ${p2(h.sh?h.cost/h.sh:0)}</span>・${h.p?"<span class='nw'>現價 "+p2(h.p)+"</span>"+(chg==null?"":` <span class="${chg>=0?"inc":"exp"}">${chg>=0?"▲":"▼"}${Math.abs(chg).toFixed(2)}%</span>`):"尚無報價"}${pendAmt(h)?"・待買進 "+N(pendAmt(h)):""}</small></div><div class="r"><b>${N(m)}</b><span class="${q>=0?"inc":"exp"}">${h.p?G(q)+(pct==null?"":"（"+(pct>=0?"+":"")+pct.toFixed(1)+"%）"):""}</span></div></button>${perfTxt(h,a)}`}).join(""):`<div class="empty" style="padding:20px 0 8px">還沒有持股<br><small>新增代號、股數與成本，就能自動計算市值與損益</small></div>`}
  <small class="s" style="display:block;margin-top:8px">股價更新：${D.pxDate||"尚未更新"}${D.pxSrc?"（"+esc(D.pxSrc)+"）":""}</small><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><button class="pill" style="margin:0;height:auto;min-height:36px;padding:6px 8px;justify-content:center;text-align:center" onclick="newRec('dca',${a.id})">＋ 定期定額</button><button class="pill" style="margin:0;height:auto;min-height:36px;padding:6px 8px;justify-content:center;text-align:center" onclick="openSyms()">代號清單</button></div></section>`}
 function editHold(aid,hid){const a=D.accs.find(x=>x.id==aid),h=hid?(a.hold||[]).find(x=>x.id==hid):null;
- form(h?"編輯持股":"新增持股",`<small class="s" style="display:block;margin-top:8px">市場</small><select id="v1" aria-label="市場">${opt([["tw","台股（TWD）"],["us","美股（USD）"],["sg","新加坡股（SGD）"],["fund","基金（鉅亨網代碼，自動更新淨值）"],["man","債券等（手動報價）"]],h?h.mk:(a.t=="股票"?"tw":a.t=="基金"?"fund":"man"))}</select><small class="s" style="display:block;margin-top:8px">代號</small><input id="v2" placeholder="例如 2330、AAPL、D05；基金如 A36004" value="${esc(h?h.sym:"")}"><small class="s" style="display:block;margin-top:8px">名稱（選填）</small><input id="v3" placeholder="例如 台積電" value="${esc(h?h.n||"":"")}"><small class="s" style="display:block;margin-top:8px">持有股數／單位數</small><input id="v4" type="number" inputmode="decimal" step="any" placeholder="0" value="${h?h.sh:""}"><small class="s" style="display:block;margin-top:8px">總成本（含手續費，以該市場幣別計）</small><input id="v5" type="number" inputmode="decimal" step="any" placeholder="0" value="${h?h.cost:""}"><small class="s" style="display:block;margin-top:8px">總成本換成 ${a.cur||"TWD"}（外幣持股才要填，依買入當時匯率）</small><input id="v5b" type="number" inputmode="decimal" step="any" placeholder="不填就用今日匯率換算" value="${h&&h.ca!=null&&hcur(h)!=(a.cur||"TWD")?h.ca:""}"><small class="s" style="display:block;margin-top:8px">現價（自動更新；手動報價自行輸入）</small><input id="v6" type="number" inputmode="decimal" step="any" placeholder="自動" value="${h&&h.p?h.p:""}">${h&&pendAmt(h)?`<div class="tr" style="margin-top:10px;gap:8px"><small class="s">待買進 ${p2(pendAmt(h))} ${hcur(h)}（${(h.pl||[]).length+(h.pend?1:0)} 筆，還沒有當天股價）</small><button type="button" class="pill" style="margin:0;flex:none" onclick="clrPend(${aid},${hid})">清除</button></div>`:""}${(()=>{const ab=h?autoBd(h,a):null,man=h&&h.bdM;return`<div class="tr" style="margin-top:8px;gap:6px"><small class="s">首次買入日${man?"（手動）":ab?"（自動：依記帳）":"（找不到記錄，請手動填）"}</small>${man&&ab?`<button type="button" class="atg" onclick="$('v7').value='${ab}';$('v7').dataset.auto='1'">改回自動</button>`:""}</div><input id="v7" type="date" max="${today()}" data-ab="${ab||""}" value="${h&&h.bd?h.bd:""}" onchange="this.dataset.auto=''">`})()}${tip("自動更新股價支援台股、美股與新加坡股（新加坡代號直接填，例如 D05、Z74，加不加 .SI 都可以）；基金、債券請自己輸入最新淨值。")}${h?`<button class="btn o exp" style="width:100%;margin-top:8px" onclick="delHold(${aid},${hid})">刪除持股</button>`:""}`,()=>{
+ form(h?"編輯持股":"新增持股",`<small class="s" style="display:block;margin-top:8px">市場</small><select id="v1" aria-label="市場">${opt([["tw","台股（TWD）"],["us","美股（USD）"],["sg","新加坡股（SGD）"],["fund","基金（鉅亨網代碼，自動更新淨值）"],["man","債券等（手動報價）"]],h?h.mk:(a.t=="股票"?"tw":a.t=="基金"?"fund":"man"))}</select><small class="s" style="display:block;margin-top:8px">代號</small><input id="v2" placeholder="例如 2330、AAPL、D05；基金如 A36004" value="${esc(h?h.sym:"")}"><small class="s" style="display:block;margin-top:8px">名稱（選填）</small><input id="v3" placeholder="例如 台積電" value="${esc(h?h.n||"":"")}"><small class="s" style="display:block;margin-top:8px">持有股數／單位數</small><input id="v4" type="number" inputmode="decimal" step="any" placeholder="0" value="${h?h.sh:""}"><small class="s" style="display:block;margin-top:8px">總成本（含手續費，以該市場幣別計）</small><input id="v5" type="number" inputmode="decimal" step="any" placeholder="0" value="${h?h.cost:""}"><small class="s" style="display:block;margin-top:8px">總成本換成 ${a.cur||"TWD"}（外幣持股；不填＝依買入當時匯率自動算）</small><input id="v5b" type="number" inputmode="decimal" step="any" placeholder="${h&&hcur(h)!=(a.cur||"TWD")?"自動 ≈ "+n0(costA(h,a)):"不填就自動換算"}" value="${h&&h.caM&&h.ca!=null&&hcur(h)!=(a.cur||"TWD")?h.ca:""}"><small class="s" style="display:block;margin-top:8px">現價（自動更新；手動報價自行輸入）</small><input id="v6" type="number" inputmode="decimal" step="any" placeholder="自動" value="${h&&h.p?h.p:""}">${h&&pendAmt(h)?`<div class="tr" style="margin-top:10px;gap:8px"><small class="s">待買進 ${p2(pendAmt(h))} ${hcur(h)}（${(h.pl||[]).length+(h.pend?1:0)} 筆，還沒有當天股價）</small><button type="button" class="pill" style="margin:0;flex:none" onclick="clrPend(${aid},${hid})">清除</button></div>`:""}${(()=>{const ab=h?autoBd(h,a):null,man=h&&h.bdM;return`<div class="tr" style="margin-top:8px;gap:6px"><small class="s">首次買入日${man?"（手動）":ab?"（自動：依記帳）":"（找不到記錄，請手動填）"}</small>${man&&ab?`<button type="button" class="atg" onclick="$('v7').value='${ab}';$('v7').dataset.auto='1'">改回自動</button>`:""}</div><input id="v7" type="date" max="${today()}" data-ab="${ab||""}" value="${h&&h.bd?h.bd:""}" onchange="this.dataset.auto=''">`})()}${tip("自動更新股價支援台股、美股與新加坡股（新加坡代號直接填，例如 D05、Z74，加不加 .SI 都可以）；基金、債券請自己輸入最新淨值。")}${h?`<button class="btn o exp" style="width:100%;margin-top:8px" onclick="delHold(${aid},${hid})">刪除持股</button>`:""}`,()=>{
   if(gv("v1")!="sg"&&/\.SI$/i.test(gv("v2").trim())){toast("代號 .SI 結尾是新加坡股，請把市場選成「新加坡股（SGD）」，總成本以新幣填寫");return false}
   const sym=normSym(gv("v1"),gv("v2")),sh=+gv("v4"),cost=+gv("v5");if(!sym||!(sh>0)||!(cost>=0)||gv("v5")===""){toast("請填代號、股數與總成本");return false}
   const o={mk:gv("v1"),sym,n:gv("v3"),sh,cost,bd:gv("v7")||""};{const e=$("v7"),ab=e.dataset.ab||"";o.bdM=e.dataset.auto=="1"?undefined:(o.bd&&o.bd!=ab&&(!h||o.bd!=h.bd||h.bdM))?1:undefined;if(!o.bd&&ab){o.bd=ab;o.bdM=undefined}}
-  if(hcur(o)!=(a.cur||"TWD")){const cv=rate(hcur(o))/rate(a.cur||"TWD"),vb=gv("v5b");o.ca=vb!==""?+vb:h&&h.ca!=null&&h.mk==o.mk?Math.round((h.ca+(cost-h.cost)*cv)*100)/100:Math.round(cost*cv*100)/100}else o.ca=undefined;const pv=gv("v6");if(pv!=="")o.p=+pv;a.hold=a.hold||[];
-  if(h)Object.assign(h,o);else a.hold.push({id:rid(),...o});{const hh=h||a.hold[a.hold.length-1];syncBd(a,hh)}rebuildDl(a);try{divSync(a,h||a.hold[a.hold.length-1])}catch(e){}
+  if(hcur(o)!=(a.cur||"TWD")){const cv=rate(hcur(o))/rate(a.cur||"TWD"),vb=gv("v5b");if(vb!==""){o.ca=+vb;o.caM=1}else{o.ca=undefined;o.caM=undefined}}else{o.ca=undefined;o.caM=undefined}const pv=gv("v6");if(pv!=="")o.p=+pv;a.hold=a.hold||[];
+  if(h)Object.assign(h,o);else a.hold.push({id:rid(),...o});{const hh=h||a.hold[a.hold.length-1];syncBd(a,hh)}try{divSync(a,h||a.hold[a.hold.length-1])}catch(e){}
   if(o.mk!="man")setTimeout(()=>{updPrices(true).then(()=>{render();if(D.pxErr)toast("抓不到："+D.pxErr)});if(ghTok())ghSync(1)},0)})}
 // 清除還沒成交的定期定額（例如誤補了過去的扣款）：一併移除那幾天的投入紀錄
 function clrPend(aid,hid){const a=D.accs.find(x=>x.id==aid),h=(a.hold||[]).find(x=>x.id==hid);if(!h||!confirm("清除待買進？這些扣款不會再買進，也不算投入。"))return;const ds=new Set((h.pl||[]).map(x=>x.d));h.pl=[];delete h.pend;if(h.dl)h.dl=h.dl.filter(q=>q.est||!ds.has(q.d));save();closeM();render();toast("已清除待買進")}
-function delHold(aid,hid){const a=D.accs.find(x=>x.id==aid);a.hold=(a.hold||[]).filter(x=>x.id!=hid);D.rec=D.rec.filter(r=>!(r.dca&&r.to==aid&&r.hid==hid));rebuildDl(a);save();closeM();render()}
+function delHold(aid,hid){const a=D.accs.find(x=>x.id==aid);a.hold=(a.hold||[]).filter(x=>x.id!=hid);D.rec=D.rec.filter(r=>!(r.dca&&r.to==aid&&r.hid==hid));save();closeM();render()}
 async function refPx(){toast("更新股價中…");const r=await updPrices(true);toast(r=="ok"&&!D.pxErr?"股價已更新":r=="ok"?"部分沒抓到："+D.pxErr:r=="none"?"沒有需要自動更新的持股":D.pxErr?"抓不到："+D.pxErr:"無法取得股價，請見「代號清單」的說明");render()}
 async function updCpi(){if(D.cpiDate==today())return;
  for(const u of ["prices.json",D.pxUrl||PX_URL].filter(Boolean)){try{const r=await fetch(u+(u.includes("?")?"&":"?")+"_="+Date.now(),{cache:"no-store"});if(!r.ok)continue;const j=await r.json();if(j.cpi&&isFinite(j.cpi.v)){D.cpi=j.cpi;D.cpiDate=today();save();return}}catch(e){}}}
@@ -1385,7 +1382,7 @@ async function updPrices(force){
  if(fixSgHold()){save();toast("已把 .SI 結尾的持股改成新加坡股，成本換算成新幣")}
  const hs=D.accs.flatMap(a=>(a.hold||[]).filter(h=>h.mk!="man"));hs.forEach(h=>{h.sym=normSym(h.mk,h.sym)});const pendN=hs.filter(h=>h.pl&&h.pl.length).length;if(!hs.length)return"none";if(!force&&D.pxDate==today()&&!pendN)return"skip";
  const map={};let src=[];const errs=[];
- for(const u of ["prices.json",D.pxUrl||PX_URL].filter(Boolean)){try{const r=await fetch(u+(u.includes("?")?"&":"?")+"_="+Date.now(),{cache:"no-store"});if(r.ok){const j=await r.json();Object.assign(map,j.prices||{});if(Object.keys(j.prices||{}).length)src.push("prices.json "+(j.updated||""))}}catch(e){}}
+ for(const u of ["prices.json",D.pxUrl||PX_URL].filter(Boolean)){try{const r=await fetch(u+(u.includes("?")?"&":"?")+"_="+Date.now(),{cache:"no-store"});if(r.ok){const j=await r.json();Object.assign(map,j.prices||{});if(j.fx)D.fxh=j.fx;if(Object.keys(j.prices||{}).length)src.push("prices.json "+(j.updated||""))}}catch(e){}}
  if(Object.keys(map).length)D.pxHave=Object.fromEntries(Object.keys(map).map(k=>[k,1]));
  const miss=m=>hs.some(h=>h.mk==m&&!map[h.sym]),num=v=>parseFloat(String(v==null?"":v).replace(/,/g,""));
  if(miss("tw")){try{const j=await(await fetch("https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL")).json();j.forEach(x=>{const p=num(x.ClosingPrice),c=num(x.Change);if(p&&!map[x.Code])map[x.Code]={p,pv:isNaN(c)?undefined:p-c,d:today()}});src.push("證交所")}catch(e){}}
@@ -1467,7 +1464,9 @@ function saveDca(){if(ndBad())return toast("請輸入間隔天數");dcaGrab();co
  // 過去的扣款日：新的＝開始日到今天；修改的＝新開始日到原本開始日之前。要先問持股是否已包含
  const t=today(),past=N.map(r=>{const lim=r._o?addD(r._o.s,-1):t,L2=[];let d=r.next,k=0;while(d<=lim&&d<=t&&(!r.end||d<=r.end)&&k++<400){L2.push(d);d=adv(d,r.f,r.day,r.nd)}return L2});
  S.dcaP={N,old,at,past};const n=past.reduce((s,x)=>s+x.length,0);if(!n)return dcaFin("buy");
- const all=past.flat().sort();pane("過去的扣款",`<p style="margin:4px 0 12px;color:var(--sub)">${all[0].replace(/-/g,"/")} 到 ${all[all.length-1].replace(/-/g,"/")} 共 ${n} 次。目前的持股股數、成本已經包含這些買進了嗎？</p><button class="btn" style="width:100%;margin-bottom:8px" onclick="dcaFin('rec')">已包含，只補投入紀錄</button><button class="btn o" style="width:100%" onclick="dcaFin('buy')">還沒有，幫我補買進</button>`)}
+ // 不再詢問：持股已有股數＝過去的扣款已含在持股，只補投入紀錄；還沒有股數＝依當時股價補買進
+ const hs=N.map(r=>{const a=D.accs.find(q=>q.id==r.to);return a&&(a.hold||[]).find(q=>q.id==r.hid)}),mode=hs.every(h=>h&&h.sh>0)?"rec":"buy";
+ dcaFin(mode);toast(mode=="rec"?"過去 "+n+" 次扣款已含在持股，只補投入紀錄":"已依當時股價補買進過去 "+n+" 次")}
 function dcaStart(G){const L=G.map(r=>{if(r.sd)return r.sd;const a=D.accs.find(q=>q.id==r.to),h=a&&(a.hold||[]).find(q=>q.id==r.hid),ds=h&&h.dl?h.dl.filter(q=>q.r==r.id).map(q=>q.d).sort():[];return ds[0]||r.next}).sort();return L[0]||today()}
 function dcaFin(mode){const P=S.dcaP;if(!P)return;delete S.dcaP;const{N,old,at,past}=P,t=today();
  N.forEach((r,i)=>{const o=r._o;delete r._o;const L2=past[i];
@@ -1476,7 +1475,7 @@ function dcaFin(mode){const P=S.dcaP;if(!P)return;delete S.dcaP;const{N,old,at,p
    const on=r.f=="month"?firstOn(o.n.slice(0,8)+"01",dOf(r)):o.n;if(on>r.next)r.next=on}
   else if(mode=="rec"&&L2.length){r.next=adv(L2[L2.length-1],r.f,r.day,r.nd)}});
  D.rec=D.rec.filter(x=>!old.includes(x));D.rec.splice(at>=0?at:D.rec.length,0,...N);runRec();
- syncBdAll();if(mode=="rec")D.accs.filter(a=>N.some(r=>r.to==a.id)).forEach(rebuildDl);
+ syncBdAll();
  closeM();save();pgo("recs")}
 
 // ── 未來大額支出（買房、養小孩、其他）：金額以今日幣值輸入，試算時依通膨換成當年金額（單位：萬）
