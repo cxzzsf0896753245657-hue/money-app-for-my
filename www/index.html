@@ -304,7 +304,7 @@ const rid=()=>Date.now()+Math.floor(Math.random()*1e6);
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 let D=null,S={tab:"book",led:"總資產",ym:today().slice(0,7),ct:"exp",sub:"cat",edit:null,f:{},fl:{},rot:0};
 try{D=JSON.parse(localStorage.getItem("mp2"))}catch(e){}
-const APP_VER="2026.12.04b";
+const APP_VER="2026.12.12a";
 // GitHub Actions 每天產生的股價檔（含新加坡股、基金、通膨率）。設定頁沒填網址時就讀這裡。
 const PX_URL="https://raw.githubusercontent.com/cxzzsf0896753245657-hue/money-app-for-my/main/prices.json";
 // 線上更新（僅 App 版）：從 GitHub 讀最新的頁面，有變動就存起來，重新開啟後套用
@@ -319,8 +319,11 @@ async function otaCheck(manual){if(!isApp()){if(manual)toast("網頁版每次開
  catch(e){if(manual)toast("檢查更新失敗，請確認網路")}}
 setTimeout(()=>{try{localStorage.removeItem("ota_try")}catch(e){}otaCheck()},4000);
 try{const ov=localStorage.getItem("mp_ver");if(ov!==APP_VER){const raw=localStorage.getItem("mp2");if(raw){localStorage.setItem("mp2_bak",raw);localStorage.setItem("mp2_bak_ver",ov||"舊版")}localStorage.setItem("mp_ver",APP_VER)}}catch(e){}
-function save(){LOTC.clear();CAC.clear();try{bpTouch()}catch(e){}clearTimeout(save.t);save.t=setTimeout(schedLow,1500);try{localStorage.setItem("mp2",JSON.stringify(D))}catch(e){}
- try{const P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Preferences;if(P){clearTimeout(window.__pt);window.__pt=setTimeout(()=>{try{P.set({key:"mp2",value:JSON.stringify(D)})}catch(e){}},600)}}catch(e){}}
+// 存檔：資料改動後 0.25 秒內合併成一次寫入（JSON 很大，每次都同步寫會讓輸入卡頓）；App 切到背景或重新載入前會立即寫入
+function save(){LOTC.clear();CAC.clear();AFC.clear();clearTimeout(save.t);save.t=setTimeout(schedLow,1500);clearTimeout(save.w);save.w=setTimeout(flushSave,250)}
+function flushSave(){if(!save.w)return;clearTimeout(save.w);save.w=0;try{bpTouch()}catch(e){}const js=JSON.stringify(D);try{localStorage.setItem("mp2",js)}catch(e){}
+ try{const P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Preferences;if(P){clearTimeout(window.__pt);window.__pt=setTimeout(()=>{try{P.set({key:"mp2",value:JSON.stringify(D)})}catch(e){}},400)}}catch(e){}}
+addEventListener("pagehide",flushSave);document.addEventListener("visibilitychange",()=>{if(document.hidden)flushSave()});
 function seedMore(){const ad=(x,n)=>{const d=new Date(x+"T00:00");d.setDate(d.getDate()+n);return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};let k=1000,r=7;const R=()=>(r=(r*9301+49297)%233280)/233280,L="日用總資產",t0=today(),T=(date,type,cat,amt,acc,note,mem,to)=>D.tx.push({id:++k,time:"12:00:00",date,type,cat,amt,acc,mem:mem||"自己",led:L,note:note||"",cur:(D.accs.find(x=>x.id==acc)||{}).cur||"TWD",...(to?{to}:{})});
  D.accs.push({id:10,n:"元大台灣50",t:"股票",init:0,st:"on",isd:ad(t0,-360),hold:[{id:101,mk:"tw",sym:"0050",n:"0050",sh:650,cost:120000,p:190.5,bd:ad(t0,-360)}]},
   {id:11,n:"台積電",t:"股票",init:0,st:"on",isd:ad(t0,-420),hold:[{id:102,mk:"tw",sym:"2330",n:"台積電",sh:30,cost:60000,p:2340,bd:ad(t0,-420)}]},
@@ -368,7 +371,7 @@ function mvGo(){const c=mvDir(),m=$("main");m.className="";if(!c)return;void m.o
 function cuRun(){S.nv=S.nv||{};document.querySelectorAll("[data-cu]").forEach(el=>{const k=el.dataset.cu,t=el.textContent,m=t.match(/[\d,]+(?:\.\d+)?/);if(!m)return;const to=parseFloat(m[0].replace(/,/g,"")),from=S.nv[k];S.nv[k]=to;if(from===undefined||from===to||!isFinite(from))return;
  const dec=(m[0].split(".")[1]||"").length,pre=t.slice(0,m.index),suf=t.slice(m.index+m[0].length),t0=performance.now(),st=n=>{if(!el.isConnected)return;const p=Math.min(1,(n-t0)/480),v=from+(to-from)*(1-Math.pow(1-p,3));if(p<1){el.textContent=pre+v.toLocaleString("en-US",{minimumFractionDigits:dec,maximumFractionDigits:dec})+suf;requestAnimationFrame(st)}else el.textContent=t};requestAnimationFrame(st)})}
 function fxSplit(f){const p=(f||"").split("@");return[p[0],p[1]||"b"]}
-function render(){LOTC.clear();CAC.clear();const m=$("main");let f=S.fx;
+function render(){AFC.clear();const m=$("main");let f=S.fx;
  if(f&&m.children.length&&S.pkk===(S.page?"p:"+S.page.t:"t:"+S.tab)){const[k,r]=fxSplit(f),R=m.querySelectorAll('.fxr[data-r="'+r+'"]');
   if(!R.length)S.fx=0;else{if(S.fxp)return;S.fxp=1;R.forEach(e=>e.classList.add(k=="nr"?"xol":k=="nl"?"xor":"xo"));setTimeout(()=>{S.fxp=0;render0();cuRun()},120);return}}
  render0();cuRun()}
@@ -1231,8 +1234,10 @@ function allHolds(){return D.accs.filter(a=>a.st!="off").flatMap(a=>(a.hold||[])
 function holdName(r){const a=D.accs.find(x=>x.id==r.to),h=a&&(a.hold||[]).find(x=>x.id==r.hid);return h?(h.n||h.sym):"（已刪除的標的）"}
 function normSym(mk,v){v=String(v||"").trim().toUpperCase();return mk=="sg"?v.replace(/\.SI$/,""):mk=="tw"?v.replace(/\.(TWO?)$/,""):v}
 function histKey(h){return h.mk+":"+h.sym}
-function histPx(h,date){const H=(D.hist||{})[histKey(h)];if(!H)return null;let best=null,mx="";for(const d in H){if(d>mx)mx=d;if(d<=date&&(!best||d>best))best=d}
- return best&&(mx>=date||(D.pxDate&&D.pxDate>=date))?{p:H[best],d:best}:null}
+const HKC=new Map();
+function histPx(h,date){const k=histKey(h),H=(D.hist||{})[k];if(!H)return null;let K=HKC.get(k);if(!K||K.H!==H||K.n!==K.H.__n){K=Object.keys(H).sort();K.H=H;HKC.set(k,K)}
+ if(!K.length)return null;let lo=0,hi=K.length-1,best=-1;while(lo<=hi){const m=(lo+hi)>>1;if(K[m]<=date){best=m;lo=m+1}else hi=m-1}
+ const mx=K[K.length-1],b=best>=0?K[best]:null;return b&&(mx>=date||(D.pxDate&&D.pxDate>=date))?{p:H[b],d:b}:null}
 function buyAt(h,amtH,p,amtA){h.sh=Math.round((h.sh+amtH/p)*1e6)/1e6;h.cost=Math.round((h.cost+amtH)*100)/100;if(h.caM&&h.ca!=null&&amtA!=null)h.ca=Math.round((h.ca+amtA)*100)/100}
 function dcaBuy(r,x){const a=D.accs.find(q=>q.id==r.to),h=a&&(a.hold||[]).find(q=>q.id==r.hid);if(!h)return;
  if(!h.bd)h.bd=x.date;if(!r.acc)dlAdd(h,r,x.date,x.amt);const amtH=x.amt*rate(x.cur)/rate(hcur(h));x.note=(x.note?x.note+"・":"")+"定期定額 "+(h.n||h.sym);x.hid=h.id;
@@ -1267,7 +1272,7 @@ function dvrDel(aid,hid,id){const a=D.accs.find(x=>x.id==aid),h=(a.hold||[]).fin
 function dvrRestore(aid,hid){const a=D.accs.find(x=>x.id==aid),h=(a.hold||[]).find(x=>x.id==hid);(h.dvr||[]).forEach(r=>{if(r.x){delete r.x;delete r.e}});divSync(a,h);save();render();dvrPane(aid,hid)}
 function divYear(a){return(a.hold||[]).reduce((s,h)=>s+(h.dv&&h.dv.ttm?h.sh*h.dv.ttm*hconv(h,a):0),0)}
 const pendAmt=h=>(h.pend||0)+(h.pl||[]).reduce((s,i)=>s+i.a,0);
-function addHist(h,d,p){D.hist=D.hist||{};const H=D.hist[histKey(h)]=D.hist[histKey(h)]||{};H[d]=p}
+function addHist(h,d,p){D.hist=D.hist||{};const k=histKey(h),H=D.hist[k]=D.hist[k]||{};if(!(d in H))HKC.delete(k);H[d]=p}
 const uS=(u,c)=>`<span class="${u>=0?"inc":"exp"}">${u>=0?"+":"-"}${fmtC(Math.abs(u),c)}</span>`;
 function uInfo(a){const H=(a.hold||[]).filter(h=>h.p>0);if(!(a.hold||[]).length)return null;const u=unreal(a),c=H.reduce((s,h)=>s+costA(h,a),0);return{u,c,p:c?u/c*100:null}}
 function uTxtS(a){const i=uInfo(a);if(!i)return"";const c=i.u>=0?"inc":"exp";return`<span class="nw">未實現 <span class="${c}">${i.u>=0?"+":"-"}${n0(Math.abs(i.u))}</span></span>${i.p==null?"":`・<span class="nw ${c}">${i.p>=0?"+":""}${i.p.toFixed(1)}%</span>`}`}
@@ -1279,7 +1284,7 @@ function costAll(L){return L.reduce((s,a)=>s+(a.hold||[]).filter(h=>h.p).reduce(
 const upc=(u,L)=>{const c=costAll(L);return c>0?`（${u>=0?"+":""}${(u/c*100).toFixed(1)}%）`:""};
 const p2=v=>v==null||isNaN(v)?"-":v.toLocaleString("en-US",{maximumFractionDigits:3}),sh4=v=>v.toLocaleString("en-US",{maximumFractionDigits:4});
 const daysB=(a,b)=>Math.round((new Date(b+"T00:00")-new Date(a+"T00:00"))/864e5);
-function xirrSolve(F){if(F.length<2||!F.some(x=>x[1]<0)||!F.some(x=>x[1]>0))return null;const d0=F.reduce((m,x)=>x[0]<m?x[0]:m,F[0][0]),f=r=>F.reduce((s,[d,v])=>s+v/Math.pow(1+r,daysB(d0,d)/365),0);
+function xirrSolve(F){if(F.length<2||!F.some(x=>x[1]<0)||!F.some(x=>x[1]>0))return null;const d0=F.reduce((m,x)=>x[0]<m?x[0]:m,F[0][0]),T=F.map(([d,v])=>[daysB(d0,d)/365,v]),f=r=>{let s=0;for(const[t,v]of T)s+=v/Math.pow(1+r,t);return s};
  let lo=-.95,hi=10,fl=f(lo);if(fl*f(hi)>0)return null;for(let i=0;i<120;i++){const m=(lo+hi)/2,fm=f(m);if(fl*fm<=0)hi=m;else{lo=m;fl=fm}}return(lo+hi)/2}
 function fxAvg(a){if(!a||!a.cur||a.cur=="TWD")return null;let q=0,c=0;const av=+a.avg>0?+a.avg:0;if(av&&a.init>0){q=a.init;c=a.init*av}
  D.tx.filter(t=>t.fx&&t.type=="trf"&&(t.acc==a.id||t.to==a.id)).sort((x,y)=>(x.date+(x.time||"")).localeCompare(y.date+(y.time||""))).forEach(t=>{if(t.to==a.id){c+=t.amt*rate((D.accs.find(x=>x.id==t.acc)||{}).cur);q+=toAmt(t)}else{const m=q>0?c/q:0;c-=Math.min(t.amt,q)*m;q-=Math.min(t.amt,q)}});
@@ -1289,7 +1294,9 @@ function fxCard(a){if(!a||!a.cur||a.cur=="TWD"||(a.hold||[]).length||HT.includes
  const pl=b>0?b*(now-x.avg):null;
  return`<section class="card p"><div class="tr"><b>平均匯率</b><button class="pill" style="margin:0" onclick="editAcc(${a.id})">${ic("pencil",14)}修改</button></div><div class="dg"><div><small>平均買入</small><b>${p2(x.avg)}</b><small>TWD / ${a.cur}</small></div><div><small>目前匯率</small><b>${p2(now)}</b><small>TWD / ${a.cur}</small></div><div><small>匯兌損益</small><b class="${pl==null?"":pl>=0?"inc":"exp"}">${pl==null?"-":(pl>=0?"+":"-")+n0(Math.abs(pl))}</b><small>約 TWD</small></div></div>${tip("平均匯率依「換匯」紀錄加權計算；換出外幣時平均匯率不變。損益是用目前餘額估算的。")}</section>`}
 const DIVRE=/配息|股利|股息|利息|息/;
-function accFlows(a,conv){const H0=(a.hold||[]).filter(h=>h.cost>0);if(H0.length){const F=[];let V=0;
+const AFC=new Map();
+function accFlows(a,conv){if(!AFC.has(a))AFC.set(a,accFlows0(a));const F=AFC.get(a),G=F.map(x=>[x[0],x[1]*conv,x[2]]);G.k=F.k;return G}
+function accFlows0(a){const conv=1;const H0=(a.hold||[]).filter(h=>h.cost>0);if(H0.length){const F=[];let V=0;
   H0.forEach(h=>{const f=holdFlows(h,a);if(!f)return;const t=f.pop();F.push(...f.map(x=>[x[0],x[1],(h.n||h.sym)+"・"+x[2]]));V+=t[1]});
   if(!H0.some(h=>dvrOn(h).length))D.tx.filter(x=>x.type=="inc"&&x.acc==a.id&&DIVRE.test((x.cat||"")+(x.note||""))).forEach(x=>F.push([x.date,x.amt*rate(x.cur)/rate(a.cur),"配息（收入紀錄）"]));
   if(F.length&&V>0){const G=F.map(x=>[x[0],x[1]*conv,x[2]]);G.push([today(),V*conv,"持股市值"]);G.k=1;return G}}
@@ -1317,10 +1324,15 @@ function holdFlows(h,a,noDiv){const cv=hconv(h,a),F=[],nm="定期定額 "+(h.n||
 // ── 配息明細（h.dvr）：依每次除息日的每股配息 × 當時持有股數自動推算；改過的（e）不再覆蓋，刪掉的（x）不再產生
 // 金額為持股幣別（美股預設扣 30% 稅），fx＝換成帳戶幣別的匯率（建立時的匯率，可修改）
 const DTAX={us:.3};
-function shAt(h,a,d){if(!(h.sh>0))return 0;const pl=new Set((h.pl||[]).map(x=>x.d)),F=holdFlows(h,a,1)||[],cv=hconv(h,a);let s=0;
- F.forEach(([fd,v,l])=>{if(fd>=d&&v<0&&/定期定額/.test(l||"")&&!pl.has(fd)){const q=histPx(h,fd),px=q&&q.p>0?q.p:h.p;if(px>0)s+=-v/cv/px}});return Math.max(0,Math.round((h.sh-s)*1e4)/1e4)}
-function divSync(a,h){const L=(h.dv&&h.dv.hist)||[],t=today(),bd=h.bd||"";if(!L.length||!bd)return 0;h.dvr=h.dvr||[];let n=0;const cv=Math.round(hconv(h,a)*1e4)/1e4,tax=DTAX[h.mk]||0;
- L.forEach(([d,ps])=>{if(!(d>bd&&d<=t&&ps>0))return;let r=h.dvr.find(x=>x.d==d);if(r&&(r.e||r.x))return;const sh=shAt(h,a,d),amt=Math.round(ps*sh*(1-tax)*100)/100;
+// 每次定期定額買進的股數（只算一次，配息每一筆共用）
+function dcaShares(h,a){const pl=new Set((h.pl||[]).map(x=>x.d)),F=holdFlows(h,a,1)||[],cv=hconv(h,a),B=[];
+ F.forEach(([fd,v,l])=>{if(v<0&&/定期定額/.test(l||"")&&!pl.has(fd)){const q=histPx(h,fd),px=q&&q.p>0?q.p:h.p;if(px>0)B.push([fd,-v/cv/px])}});return B}
+function shAt(h,a,d,B){if(!(h.sh>0))return 0;let s=0;(B||dcaShares(h,a)).forEach(([fd,n])=>{if(fd>=d)s+=n});return Math.max(0,Math.round((h.sh-s)*1e4)/1e4)}
+function divSync(a,h){const L=(h.dv&&h.dv.hist)||[],t=today(),bd=h.bd||"";if(!L.length||!bd)return 0;
+ // 持股、除息資料都沒變就不重算
+ const sig=[L.filter(x=>x[0]<=t).length,(L[L.length-1]||[]).join(),h.sh,h.cost,bd,(h.dl||[]).length,(h.pl||[]).length,D.rec.filter(r=>r.dca&&r.hid==h.id).map(r=>r.amt+r.next+(r.sd||"")).join()].join("|");
+ if(h.dvS==sig&&h.dvr)return 0;h.dvS=sig;h.dvr=h.dvr||[];let n=0;const cv=Math.round(hconv(h,a)*1e4)/1e4,tax=DTAX[h.mk]||0,B=dcaShares(h,a);
+ L.forEach(([d,ps])=>{if(!(d>bd&&d<=t&&ps>0))return;let r=h.dvr.find(x=>x.d==d);if(r&&(r.e||r.x))return;const sh=shAt(h,a,d,B),amt=Math.round(ps*sh*(1-tax)*100)/100;
   if(!r){h.dvr.push({id:rid(),d,ps,sh,amt,fx:cv,au:1});n++}else if(r.ps!=ps||r.sh!=sh||r.amt!=amt){Object.assign(r,{ps,sh,amt});n++}});
  h.dvr.sort((x,y)=>x.d.localeCompare(y.d));return n}
 const dvrOn=h=>(h.dvr||[]).filter(r=>!r.x&&r.amt>0);
