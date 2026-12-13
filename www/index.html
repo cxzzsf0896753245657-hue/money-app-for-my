@@ -159,6 +159,15 @@ textarea{height:96px;padding:8px 12px;font-size:12px}
 .kp .amtw .al{font-size:12px;color:var(--sub);min-height:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kp .amtw #amt{font-size:24px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kp .r4{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.kp .qn{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;height:32px;align-items:center;min-width:0;-webkit-overflow-scrolling:touch}
+.kp .qn::-webkit-scrollbar{display:none}
+.kp .qn button{flex:none;display:flex;align-items:center;gap:4px;height:30px;padding:0 12px;border-radius:15px;background:rgba(255,255,255,.28);color:#fff;font-size:13px;font-weight:600;white-space:nowrap;max-width:70%}
+.kp .qn button span{overflow:hidden;text-overflow:ellipsis}
+.kp .qn button svg{width:13px;height:13px;flex:none}
+.kp .qn button.on{background:#fff;color:var(--pri)}
+.kp .qn button i{display:grid;place-items:center;margin-right:-7px;width:20px;height:20px;border-radius:10px;background:rgba(0,0,0,.2)}
+.kp .qn button.ol{background:transparent;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)}
+.kp .qn small{color:#fff;opacity:.85;font-size:12px;white-space:nowrap}
 .kp .k{height:40px;border-radius:20px;background:var(--card);color:var(--tx);font-size:21px;font-weight:600;display:grid;place-items:center;box-shadow:0 2px 0 rgba(0,0,0,.12);transition:transform .08s}
 .kp .k:active,.k.pr{transform:scale(.94)}
 .k{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -306,7 +315,7 @@ const rid=()=>{const x=Math.max(Date.now()+Math.floor(Math.random()*1e6),(rid.l|
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 let D=null,S={tab:"book",led:"總資產",ym:today().slice(0,7),ct:"exp",sub:"cat",edit:null,f:{},fl:{},rot:0};
 try{D=JSON.parse(window.__mp2||localStorage.getItem("mp2"))}catch(e){}
-const APP_VER="2026.12.12b";
+const APP_VER="2026.12.13a";
 // GitHub Actions 每天產生的股價檔（含新加坡股、基金、通膨率）。設定頁沒填網址時就讀這裡。
 const PX_URL="https://raw.githubusercontent.com/cxzzsf0896753245657-hue/money-app-for-my/main/prices.json";
 // 線上更新（僅 App 版）：從 GitHub 讀最新的頁面，有變動就存起來，重新開啟後套用
@@ -359,7 +368,8 @@ function seed0(){
  D={leds:[{n:"日用總資產",i:"notebook"},{n:"代購",i:"shopping-bag"},{n:"旅行",i:"tree-palm"}],mems:["自己","家人"],budget:480000,
  accs:[{id:1,n:"現金",t:"現金",init:6000},{id:2,n:"國泰信用卡",t:"信用卡",init:0},{id:3,n:"富邦信用卡",t:"信用卡",init:0},{id:4,n:"郵局",t:"金融卡",init:120000}],tx:[]};
  [[1,"inc","未分組/薪水",50871,4,"自己","日用總資產","10 月薪資"],[3,"exp","生活/生活用品",9715,2,"自己","日用總資產","日用品採買"],[5,"exp","交通/機車",3500,1,"自己","日用總資產","維修"],[8,"exp","娛樂/遊戲",15206,3,"自己","日用總資產","訂閱與遊戲"],[12,"exp","飲食/外食",2400,1,"家人","日用總資產","聚餐"],[20,"exp","父母/禮物",4800,2,"家人","代購","代購禮物"],[26,"exp","寵物/飼料",909,1,"自己","日用總資產","飼料"],[28,"exp","生活/水電",338,4,"自己","日用總資產","電費"],[29,"exp","飲食/買菜",325,1,"自己","日用總資產","買菜"]].forEach((r,i)=>D.tx.push({id:i+1,date:d(r[0]),type:r[1],cat:r[2],amt:r[3],acc:r[4],mem:r[5],led:r[6],note:r[7]}))}
-function fix(){D.cats=D.cats||JSON.parse(JSON.stringify(C0));C=D.cats;["exp","inc"].forEach(t=>{C[t]=(Array.isArray(C[t])?C[t]:[]).filter(p=>p&&p.n);C[t].forEach(p=>{p.s=(Array.isArray(p.s)?p.s:[]).filter(x=>Array.isArray(x)&&x[0]!=null);if(!p.s.length)p.s=[[p.n,p.i||"package"]]});if(!C[t].length)C[t]=JSON.parse(JSON.stringify(C0[t]))});D.leds=(D.leds||[]).filter(l=>l&&l.n);D.accs=(D.accs||[]).filter(a=>a&&a.id!=null);D.tx=(D.tx||[]).filter(Boolean);{const seen=new Set();D.tx.forEach(t=>{if(seen.has(t.id))t.id=rid();seen.add(t.id)})}D.tx.forEach(t=>{if(t.adj)t.cat=""});D.rec=(D.rec||[]).filter(Boolean);D.buds=(D.buds||[]).filter(Boolean);D.goals=(D.goals||[]).filter(Boolean);["exp","inc"].forEach(t=>C[t].forEach(p=>{p.i=EMO[p.i]||p.i;p.s.forEach(s=>s[1]=EMO[s[1]]||s[1])}));D.leds.forEach(l=>l.i=EMO[l.i]||l.i);D.goals=D.goals||[];D.plan=Object.assign({age:30,ret:65,sal:50000,svc:5,self:0,sg:2,lr:3,lb:0,exp:60,wr:4,inf:2,pen:30000,asset:100,mon:2,rr:5,mcStart:1500,mcWd:60,mcYears:30,mcRet:5,mcSd:12,mcInf:2},D.plan||{});D.rec=D.rec||[];delete D.rem;if(D.budget!=null&&!D.buds){D.buds=D.budget?[{id:rid(),kind:"global",period:"year",amt:D.budget,cats:[],accs:[],mems:[],led:"總資產",note:"從舊系統升級創建",notify:true}]:[];delete D.budget}D.buds=D.buds||[];delete D.tags;D.rates=Object.assign({USD:31.5,JPY:0.21,EUR:34.2,CNY:4.4,GBP:40,KRW:0.023,HKD:4,AUD:20.5,SGD:23.5,THB:0.9},D.rates||{});D.accs.forEach(a=>{a.cur=a.cur||"TWD";if(!a.st)a.st=a.off?"off":"on";delete a.off});D.tx.forEach(t=>t.cur=t.cur||"TWD");caMig2();dlMig3();runRec();runTD();syncBdAll()}
+function qnFix(){const q=D.qn&&typeof D.qn=="object"&&!Array.isArray(D.qn)?D.qn:{},o={},a=x=>Array.isArray(x)?[...new Set(x.filter(v=>typeof v=="string"&&v.trim()).map(v=>v.trim().slice(0,30)))]:[];Object.keys(q).forEach(k=>{const v=q[k]||{},p=a(v.p).slice(0,20),h=a(v.h).filter(x=>!p.includes(x));if(p.length||h.length)o[k]={p,h}});D.qn=o}
+function fix(){D.cats=D.cats||JSON.parse(JSON.stringify(C0));C=D.cats;["exp","inc"].forEach(t=>{C[t]=(Array.isArray(C[t])?C[t]:[]).filter(p=>p&&p.n);C[t].forEach(p=>{p.s=(Array.isArray(p.s)?p.s:[]).filter(x=>Array.isArray(x)&&x[0]!=null);if(!p.s.length)p.s=[[p.n,p.i||"package"]]});if(!C[t].length)C[t]=JSON.parse(JSON.stringify(C0[t]))});D.leds=(D.leds||[]).filter(l=>l&&l.n);D.accs=(D.accs||[]).filter(a=>a&&a.id!=null);D.tx=(D.tx||[]).filter(Boolean);{const seen=new Set();D.tx.forEach(t=>{if(seen.has(t.id))t.id=rid();seen.add(t.id)})}D.tx.forEach(t=>{if(t.adj)t.cat=""});D.rec=(D.rec||[]).filter(Boolean);D.buds=(D.buds||[]).filter(Boolean);D.goals=(D.goals||[]).filter(Boolean);["exp","inc"].forEach(t=>C[t].forEach(p=>{p.i=EMO[p.i]||p.i;p.s.forEach(s=>s[1]=EMO[s[1]]||s[1])}));D.leds.forEach(l=>l.i=EMO[l.i]||l.i);D.goals=D.goals||[];D.plan=Object.assign({age:30,ret:65,sal:50000,svc:5,self:0,sg:2,lr:3,lb:0,exp:60,wr:4,inf:2,pen:30000,asset:100,mon:2,rr:5,mcStart:1500,mcWd:60,mcYears:30,mcRet:5,mcSd:12,mcInf:2},D.plan||{});D.rec=D.rec||[];delete D.rem;if(D.budget!=null&&!D.buds){D.buds=D.budget?[{id:rid(),kind:"global",period:"year",amt:D.budget,cats:[],accs:[],mems:[],led:"總資產",note:"從舊系統升級創建",notify:true}]:[];delete D.budget}D.buds=D.buds||[];delete D.tags;D.rates=Object.assign({USD:31.5,JPY:0.21,EUR:34.2,CNY:4.4,GBP:40,KRW:0.023,HKD:4,AUD:20.5,SGD:23.5,THB:0.9},D.rates||{});D.accs.forEach(a=>{a.cur=a.cur||"TWD";if(!a.st)a.st=a.off?"off":"on";delete a.off});D.tx.forEach(t=>t.cur=t.cur||"TWD");qnFix();caMig2();dlMig3();runRec();runTD();syncBdAll()}
 function clr(){D={leds:[{n:"日用總資產",i:"notebook"}],mems:["自己"],budget:0,accs:[{id:1,n:"現金",t:"現金",init:0}],tx:[]};UH={};UHK=null;udb("readwrite",s=>s.clear());fix();save();closeM();render()}
 async function seedAsk(){if(!confirm("載入範例資料會取代目前所有記錄，確定嗎？\n目前的資料會先另存一份，之後可在「更多 → 備份與還原」復原。"))return;if(!(await keepUndo("載入範例資料")))return;seed();save();closeM();render()}
 async function clrAsk(){if(!confirm("清空全部會刪除所有記錄、帳戶和設定，確定嗎？\n目前的資料會先另存一份，之後可在「更多 → 備份與還原」復原。"))return;if(!(await keepUndo("清空全部")))return;clr()}
@@ -757,13 +767,39 @@ function openAdd(id){
  S.f=t?{...t,amt:String(t.amt),tab:"rec",ta:t.toAmt!=null&&t.type=="trf"?String(t.toAmt):""}:{type:"exp",amt:"",cat:(recList("exp")[0]||{}).k,acc:(D.accs.find(a=>a.id==S.la&&a.st!="off")||A[0]||D.accs[0]).id,mem:D.mems[0],led:S.led!="總資產"?S.led:(D.leds[0]||{n:"日用總資產"}).n,date:today().startsWith(S.ym)?today():S.ym+"-01",note:"",to:(A[1]||A[0]||D.accs[0]).id,tab:"rec"};
  if(t&&t.type=="trf"&&!t.fx&&t.toAmt!=null){const A1=D.accs.find(x=>x.id==t.acc)||{},B1=D.accs.find(x=>x.id==t.to)||{};if((A1.cur||"TWD")!=(B1.cur||"TWD"))S.f.fx=1}
  if(t&&t.type!="trf"){const i=C[t.type].findIndex(p=>(t.cat||"").startsWith(p.n+"/"));if(i>=0)S.f.tab=i}
- S.kanim=true;sheet();$("md").classList.add("show")}
+ S.qe=0;S.kanim=true;sheet();$("md").classList.add("show")}
 function keep(){const f=S.f,g=id=>$(id);if(g("fa"))f.acc=+g("fa").value;if(g("fm"))f.mem=g("fm").value;if(g("fto"))f.to=+g("fto").value;if(g("fl"))f.led=g("fl").value;if(g("fd"))f.date=g("fd").value;if(g("fn"))f.note=g("fn").value;if(g("ftoa"))f.ta=g("ftoa").value}
 // 轉帳：互換轉出／轉入帳戶（換匯時一併互換兩邊金額）
 function swapTrf(){keep();const f=S.f;[f.acc,f.to]=[f.to,f.acc];if(f.fx){const a=f.amt;f.amt=f.ta||"";f.ta=a||""}sheet()}
 function swapRf(){const a=$("r4").value,b=$("r5").value;pickVal("r4",b);pickVal("r5",a)}
 function setType(v){keep();S.f.fx=v=="fx"?1:0;if(v=="fx")v="trf";S.f.type=v;if(v!="trf"){S.f.cat=(recList(v)[0]||{}).k;S.f.tab="rec"}sheet()}
-function pickCat(k){S.f.cat=k;document.querySelectorAll(".cg button").forEach(b=>b.classList.toggle("on",b.dataset.k==k))}
+// 常用備註快選：每個類別（轉帳、換匯共用一組）依記錄自動列出最常用的備註（最近一年優先），D.qn[類別] = {p:固定的備註, h:不再顯示的備註}
+const qnKey=(type,cat)=>type=="trf"?"trf":type+"|"+(cat||"");
+function qnAuto(type,cat){const since=addD(today(),-365),m=new Map();
+ D.tx.forEach(x=>{if(x.adj||x.type!=type||(type!="trf"&&x.cat!=cat))return;const n=String(x.note||"").trim();if(!n)return;let o=m.get(n);if(!o)m.set(n,o={n,r:0,c:0,d:""});o.c++;if(x.date>=since)o.r++;if(x.date>o.d)o.d=x.date});
+ return[...m.values()].sort((a,b)=>b.r-a.r||b.c-a.c||b.d.localeCompare(a.d)).map(o=>o.n)}
+function qnList(type,cat){const q=(D.qn||{})[qnKey(type,cat)]||{p:[],h:[]},H=new Set(q.h);return{P:q.p.slice(),A:qnAuto(type,cat).filter(n=>!H.has(n)&&!q.p.includes(n)).slice(0,8),H:q.h.slice()}}
+function qnGet(){const f=S.f,k=qnKey(f.type,f.cat);D.qn=D.qn||{};return D.qn[k]||(D.qn[k]={p:[],h:[]})}
+function qnTidy(){const k=qnKey(S.f.type,S.f.cat),q=D.qn[k];if(q&&!q.p.length&&!q.h.length)delete D.qn[k];save()}
+function qnDraw(){const el=$("qn");if(!el)return;const f=S.f,{P,A,H}=qnList(f.type,f.cat),cur=String(f.note||"").trim(),ed=S.qe,L=[...P.map(n=>[n,1]),...A.map(n=>[n,0])];S.qL=L;
+ const chip=([n,p],i)=>`<button type="button" class="${!ed&&cur==n?"on":""}" onclick="qnTap(${i})" aria-label="${p?"已固定：":""}${esc(n)}">${p?ic("star",13):""}<span>${esc(n)}</span>${ed?`<i role="button" aria-label="移除" onclick="event.stopPropagation();qnDel(${i})">${ic("x",12)}</i>`:""}</button>`;
+ let h=L.map(chip).join("");
+ if(ed){if(cur&&!P.includes(cur))h=`<button type="button" class="ol" onclick="qnAdd()">${ic("plus",13)}<span>固定「${esc(cur)}」</span></button>`+h;if(H.length)h+=`<button type="button" class="ol" onclick="qnUnhide()"><span>找回移除的 ${H.length} 個</span></button>`;h+=`<button type="button" class="on" onclick="S.qe=0;qnDraw()">完成</button>`}
+ else{if(!L.length)h=cur?`<button type="button" class="ol" onclick="qnAdd()">${ic("plus",13)}<span>把「${esc(cur)}」設為常用</span></button>`:`<small>這個類別還沒有常用備註，填過的備註會自動出現在這裡</small>`;
+  else h+=`<button type="button" class="ol" onclick="qnEdit()" aria-label="編輯常用備註">${ic("pencil",13)}<span>編輯</span></button>`;
+  if(!L.length&&H.length)h+=`<button type="button" class="ol" onclick="qnUnhide()"><span>找回移除的 ${H.length} 個</span></button>`}
+ el.innerHTML=h}
+function qnEdit(){S.qe=1;qnDraw();toast("點備註可固定到最前面或取消固定，按 × 移除")}
+function qnSet(n){const f=S.f;f.note=n;if($("fn"))$("fn").value=n;qnDraw()}
+function qnTap(i){const it=(S.qL||[])[i];if(!it)return;const n=it[0];
+ if(!S.qe)return qnSet(String(S.f.note||"").trim()==n?"":n);
+ const q=qnGet();if(it[1])q.p=q.p.filter(x=>x!=n);else{if(q.p.length>=20)return toast("最多固定 20 個");q.p.push(n);q.h=q.h.filter(x=>x!=n)}qnTidy();qnDraw()}
+function qnDel(i){const it=(S.qL||[])[i];if(!it)return;const n=it[0],q=qnGet();q.p=q.p.filter(x=>x!=n);if(!q.h.includes(n))q.h.push(n);qnTidy();qnDraw()}
+function qnAdd(){const n=String(S.f.note||"").trim().slice(0,30);if(!n)return;const q=qnGet();if(q.p.includes(n))return;if(q.p.length>=20)return toast("最多固定 20 個");q.p.push(n);q.h=q.h.filter(x=>x!=n);qnTidy();qnDraw();toast("已固定「"+n+"」")}
+function qnUnhide(){const q=qnGet();q.h=[];qnTidy();qnDraw()}
+// 類別改名或搬移時，常用備註跟著搬過去
+function qnRen(t,from,to,pre){const Q=D.qn||{};Object.keys(Q).forEach(k=>{if(!k.startsWith(t+"|"))return;const c=k.slice(t.length+1);let nc=null;if(pre){if(c.startsWith(from+"/"))nc=to+c.slice(from.length)}else if(c==from)nc=to;if(nc==null||nc==c)return;const nk=t+"|"+nc,o=Q[k];delete Q[k];if(Q[nk]){const a=Q[nk];a.p=[...new Set([...a.p,...o.p])];a.h=[...new Set([...a.h,...o.h])].filter(x=>!a.p.includes(x))}else Q[nk]=o})}
+function pickCat(k){S.f.cat=k;document.querySelectorAll(".cg button").forEach(b=>b.classList.toggle("on",b.dataset.k==k));if(S.qe)S.qe=0;qnDraw()}
 function sheet(){
  const sy={"*":"×","/":"÷","-":"−","+":"+"};
  const f=S.f,tr=f.type=="trf",ac=D.accs.find(a=>a.id==f.acc)||D.accs[0]||{},cu=ac.cur||"TWD";
@@ -780,11 +816,12 @@ function sheet(){
  const pad=dg.map((r,i)=>r.map(k=>kk(k,k=="del"?"o":"")).join("")+kk(ops[i],"o")).join("");
  const bn=S.kanim?" bn":"";S.kanim=false;
  const kp=`<div class="kp${bn}"><button class="tg" onclick="togKp()" aria-label="${S.kc?"展開鍵盤":"收合鍵盤"}">${ic(S.kc?"chevron-up":"chevron-down",20)}</button>
- <div class="ra" ${tr?'style="grid-template-columns:1fr"':""}>${tr?"":`<label class="k o ov" aria-label="帳戶">${ic(AI[ac.t]||"credit-card",22)}<span>${esc(ac.n||"帳戶")}</span><select id="fa" onchange="keep();sheet()">${accOpt(AL,f.acc,"",accFav(AL,f.type,"acc"))}</select></label>`}<div class="memo"><input id="fn" placeholder="備註" maxlength="30" value="${esc(f.note||"")}" aria-label="備註"><div class="amtw"><div class="al" id="al"></div><div id="amt" class="${tr?"":f.type}"></div></div></div></div>
+ <div class="qn" id="qn" aria-label="常用備註"></div>
+ <div class="ra" ${tr?'style="grid-template-columns:1fr"':""}>${tr?"":`<label class="k o ov" aria-label="帳戶">${ic(AI[ac.t]||"credit-card",22)}<span>${esc(ac.n||"帳戶")}</span><select id="fa" onchange="keep();sheet()">${accOpt(AL,f.acc,"",accFav(AL,f.type,"acc"))}</select></label>`}<div class="memo"><input id="fn" placeholder="備註" maxlength="30" value="${esc(f.note||"")}" aria-label="備註" oninput="S.f.note=this.value;qnDraw()"><div class="amtw"><div class="al" id="al"></div><div id="amt" class="${tr?"":f.type}"></div></div></div></div>
  <div class="r4">${tr?`<label class="k o ov sm" aria-label="日期" style="grid-column:span 2"><span id="dl">${dlabel(f.date)}</span><input type="date" id="fd" value="${f.date}" onchange="keep();$('dl').textContent=dlabel(this.value)"></label>`:`<label class="k o ov sm" aria-label="成員">${esc(f.mem)}<select id="fm" onchange="keep();sheet()">${opt(D.mems.map(m=>[m,m]),f.mem)}</select></label><label class="k o ov sm" aria-label="日期"><span id="dl">${dlabel(f.date)}</span><input type="date" id="fd" value="${f.date}" onchange="keep();$('dl').textContent=dlabel(this.value)"></label>`}<button class="k o" onclick="done(true)" aria-label="再記一筆">${ic("plus",24)}</button><button class="k go" onclick="done()" aria-label="完成">${ic("check",26)}</button></div>
  ${S.kc?"":`<div class="r4">${pad}</div>`}</div>`;
  const shw=$("md").classList.contains("show"),oc=shw?$("sh").querySelector(".ctabs"):null,sl=oc?oc.scrollLeft:0,st=oc&&oc.nextElementSibling&&S.sTab===f.tab?oc.nextElementSibling.scrollTop:0;
- $("sh").className="sheet fs";$("sh").innerHTML=head+mid+kp;upd();S.sTab=f.tab;
+ $("sh").className="sheet fs";$("sh").innerHTML=head+mid+kp;upd();qnDraw();S.sTab=f.tab;
  const nc=$("sh").querySelector(".ctabs");if(nc){if(oc)nc.scrollLeft=sl;else{const on=nc.querySelector("button.on");if(on)nc.scrollLeft=Math.max(0,on.offsetLeft-nc.clientWidth/2+on.offsetWidth/2)}if(st&&nc.nextElementSibling)nc.nextElementSibling.scrollTop=st}}
 function fxRT(amt,ta,fa,tb){const A=D.accs.find(x=>x.id==fa),B=D.accs.find(x=>x.id==tb);if(!A||!B||!(amt>0)||!(ta>0))return"";const ca=A.cur||"TWD",cb=B.cur||"TWD";if(ca=="TWD")return`1 ${cb} = ${p2(amt/ta)} TWD`;if(cb=="TWD")return`1 ${ca} = ${p2(ta/amt)} TWD`;return`1 ${cb} = ${p2(amt/ta)} ${ca}`}
 function fxUp(){const f=S.f;if(!f.fx||!$("fxr"))return;const B=D.accs.find(x=>x.id==f.to)||{};if($("ftc"))$("ftc").textContent=B.cur||"";const t=fxRT(ev(f.amt||""),+f.ta,f.acc,f.to);$("fxr").textContent=t?"匯率："+t:"輸入金額後會自動算出匯率"}
@@ -840,8 +877,8 @@ function pgCats_(){
 function addCat(){const t=S.cty||"exp";S.pk="package";form("新增類別",`<select id="c1">${opt([["-1","新增大類別"],...C[t].map((p,i)=>[i,"加入「"+p.n+"」"])],"-1")}</select><input id="c2" placeholder="名稱">${igrid()}`,()=>{const n=gv("c2");if(!n)return false;const i=+gv("c1");if(i<0)C[t].push({n,i:S.pk,c:COL[C[t].length%7],s:[[n,S.pk]]});else C[t][i].s.push([n,S.pk])})}
 function editCat(t,pi,si){const p=C[t][pi],x=si>=0?p.s[si]:null;S.pk=x?x[1]:p.i;
  form(x?"編輯類別":"編輯大類別",`<input id="c2" value="${esc(x?x[0]:p.n)}">${x?`<select id="c1">${opt(C[t].map((q,i)=>[i,q.n]),pi)}</select>`:""}${igrid()}<button class="btn o exp" style="width:100%;margin-top:8px" onclick="delCat('${t}',${pi},${si})">刪除</button><small class="s">刪除或搬移類別時，舊記錄會保留。</small>`,()=>{const n=gv("c2");if(!n)return false;
-  if(!x){const old=p.n;p.n=n;p.i=S.pk;D.tx.forEach(r=>{if(r.type==t&&r.cat.startsWith(old+"/"))r.cat=n+r.cat.slice(old.length)})}
-  else{const ok=p.n+"/"+x[0],np=C[t][+gv("c1")],nk=np.n+"/"+n;if(np===p)p.s[si]=[n,S.pk];else{p.s.splice(si,1);np.s.push([n,S.pk])}D.tx.forEach(r=>{if(r.type==t&&r.cat==ok)r.cat=nk})}})}
+  if(!x){const old=p.n;p.n=n;p.i=S.pk;D.tx.forEach(r=>{if(r.type==t&&r.cat.startsWith(old+"/"))r.cat=n+r.cat.slice(old.length)});qnRen(t,old,n,1)}
+  else{const ok=p.n+"/"+x[0],np=C[t][+gv("c1")],nk=np.n+"/"+n;if(np===p)p.s[si]=[n,S.pk];else{p.s.splice(si,1);np.s.push([n,S.pk])}D.tx.forEach(r=>{if(r.type==t&&r.cat==ok)r.cat=nk});qnRen(t,ok,nk,0)}})}
 function delCat(t,pi,si){const p=C[t][pi];if(si<0){if(C[t].length<2)return toast("至少保留一個大類別");C[t].splice(pi,1)}else{if(p.s.length<2)return toast("至少保留一個子類別");p.s.splice(si,1)}save();closeM();render()}
 function pgLeds(){
  return pbar("帳本管理","chevron-left",ib("check","back()","完成"))+`<section class="card" style="padding:0 0 0 16px"><div class="row" style="border:0;min-height:60px">${tl("notebook","#c08a3e",40)}<div class="m"><div>總資產</div><small>全部帳本合計</small></div></div><div>`+D.leds.map((l,i)=>`<div class="row" data-i="${i}" style="padding:0"><button class="row" style="border:0;flex:1;min-height:60px" onclick="editLed(${i})">${tl(l.i,COL[i%7],40)}<div class="m"><div>${esc(l.n)}</div></div></button>${grip("L")}</div>`).join("")+`</div></section><button class="fadd" onclick="addLed()">${ic("plus",20)}新增</button>`}
