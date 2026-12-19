@@ -315,30 +315,37 @@ const rid=()=>{const x=Math.max(Date.now()+Math.floor(Math.random()*1e6),(rid.l|
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 let D=null,S={tab:"book",led:"總資產",ym:today().slice(0,7),ct:"exp",sub:"cat",edit:null,f:{},fl:{},rot:0};
 try{D=JSON.parse(window.__mp2||localStorage.getItem("mp2"))}catch(e){}
-const APP_VER="2026.12.13a";
+const APP_VER="2026.12.19a";
 // GitHub Actions 每天產生的股價檔（含新加坡股、基金、通膨率）。設定頁沒填網址時就讀這裡。
 const PX_URL="https://raw.githubusercontent.com/cxzzsf0896753245657-hue/money-app-for-my/main/prices.json";
 // 線上更新（僅 App 版）：從 GitHub 讀最新的頁面，有變動就存起來，重新開啟後套用
 const OTA_URL="https://raw.githubusercontent.com/cxzzsf0896753245657-hue/money-app-for-my/main/www/index.html";
 const isApp=()=>!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
 function pageKey(h){const st=(/<style>([\s\S]*?)<\/style>/.exec(h)||[])[1]||"",src=(/id="app-src" type="text\/plain">([\s\S]*?)<\/script>/.exec(h)||[])[1]||"",t=(st+src).replace(/const APP_VER="[^"]*"/,"");let x=5381;for(let i=0;i<t.length;i++)x=(x*33+t.charCodeAt(i))|0;return t.length+":"+(x>>>0)}
-async function otaCheck(manual){if(!isApp()){if(manual)toast("網頁版每次開啟就是最新版");return}const P=Capacitor.Plugins.Preferences;
+// 先查 www/index.html 最新一次修改的 commit（只有幾 KB）；跟上次一樣就不下載整份 450KB 的頁面
+const OTA_API="https://api.github.com/repos/cxzzsf0896753245657-hue/money-app-for-my/commits?path=www/index.html&per_page=1";
+async function otaCheck(manual){if(!isApp()){if(manual)toast("網頁版每次開啟就是最新版");return}const P=Capacitor.Plugins.Preferences;let sha="";
+ try{const q=await fetch(OTA_API,{cache:"no-store"});if(q.ok){sha=((await q.json())[0]||{}).sha||"";if(sha&&sha===localStorage.getItem("ota_sha")&&!manual)return}}catch(e){}
  try{const r=await fetch(OTA_URL+"?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw 0;const t=await r.text();if(t.indexOf('id="app-src"')<0||t.indexOf("</html>")<0)throw 0;
-  const key=pageKey(t),cur=localStorage.getItem("ota_key")||pageKey(document.documentElement.outerHTML);if(key===cur){if(manual)toast("已經是最新版");return}
-  if(window.__idb){const N=new DOMParser().parseFromString(t,"text/html"),ns=N.querySelector("style"),na=N.getElementById("app-src");if(!ns||!na)throw 0;const ok=await window.__idb("readwrite",s=>s.put({key,css:ns.textContent,body:[...N.body.children].filter(e=>e.tagName!="SCRIPT").map(e=>e.outerHTML).join(""),src:na.textContent},"ota"),1);if(!ok)throw 0;try{await P.remove({key:"ota_html"})}catch(x){}}else await P.set({key:"ota_html",value:t});localStorage.setItem("ota_key",key);localStorage.setItem("ota_apk",window.__apkVer||APP_VER);localStorage.removeItem("ota_try");
+  const key=pageKey(t),cur=localStorage.getItem("ota_key")||pageKey(document.documentElement.outerHTML);if(key===cur){if(sha)localStorage.setItem("ota_sha",sha);if(manual)toast("已經是最新版");return}
+  if(window.__idb){const N=new DOMParser().parseFromString(t,"text/html"),ns=N.querySelector("style"),na=N.getElementById("app-src");if(!ns||!na)throw 0;const ok=await window.__idb("readwrite",s=>s.put({key,css:ns.textContent,body:[...N.body.children].filter(e=>e.tagName!="SCRIPT").map(e=>e.outerHTML).join(""),src:na.textContent},"ota"),1);if(!ok)throw 0;try{await P.remove({key:"ota_html"})}catch(x){}}else await P.set({key:"ota_html",value:t});localStorage.setItem("ota_key",key);if(sha)localStorage.setItem("ota_sha",sha);localStorage.setItem("ota_apk",window.__apkVer||APP_VER);localStorage.removeItem("ota_try");
   document.body.insertAdjacentHTML("beforeend",`<div class="otab" id="otab"><span>新版已下載完成</span><button onclick="location.reload()">立即套用</button><button class="x" onclick="this.parentNode.remove()" aria-label="稍後">${ic("x",16)}</button></div>`)}
  catch(e){if(manual)toast("檢查更新失敗，請確認網路")}}
-setTimeout(()=>{try{localStorage.removeItem("ota_try")}catch(e){}otaCheck()},4000);
+setTimeout(()=>{try{localStorage.removeItem("ota_try")}catch(e){}idle(()=>otaCheck())},6000);
+// 等手機空閒才跑（背景工作不要卡到操作）
+function idle(fn){try{if(window.requestIdleCallback)return requestIdleCallback(()=>fn(),{timeout:4000})}catch(e){}return setTimeout(fn,300)}
 // 小型資料庫（IndexedDB）：更新前的備份、還原／清空前的備份都放這裡，不佔瀏覽器儲存區
 const kv=(k,v)=>!window.__idb?Promise.resolve(null):v===undefined?window.__idb("readonly",s=>s.get(k)):window.__idb("readwrite",s=>v===null?s.delete(k):s.put(v,k),1);
 function bakMove(){try{const b=localStorage.getItem("mp2_bak");if(!b)return;const ver=localStorage.getItem("mp2_bak_ver")||"舊版";kv("bak",{raw:b,ver,at:Date.now()}).then(ok=>{if(ok)try{localStorage.removeItem("mp2_bak");localStorage.removeItem("mp2_bak_ver")}catch(e){}})}catch(e){}}
 try{const ov=localStorage.getItem("mp_ver");if(ov!==APP_VER){const raw=window.__mp2||localStorage.getItem("mp2");localStorage.setItem("mp_ver",APP_VER);if(raw)kv("bak",{raw,ver:ov||"舊版",at:Date.now()}).then(ok=>{if(ok)try{localStorage.removeItem("mp2_bak");localStorage.removeItem("mp2_bak_ver")}catch(e){}else try{localStorage.setItem("mp2_bak",raw);localStorage.setItem("mp2_bak_ver",ov||"舊版")}catch(e){}})}else bakMove()}catch(e){}
 // 存檔：資料改動後 0.25 秒內合併成一次寫入（JSON 很大，每次都同步寫會讓輸入卡頓）；App 切到背景或重新載入前會立即寫入
 function save(){LOTC.clear();CAC.clear();AFC.clear();clearTimeout(save.t);save.t=setTimeout(schedLow,1500);clearTimeout(save.w);save.w=setTimeout(flushSave,250)}
+// 背景更新（股價、匯率、配息）用：多等幾秒、合併成一次寫入；中間如果有使用者操作的 save() 會一起寫
+function saveLazy(){LOTC.clear();CAC.clear();AFC.clear();if(save.w&&!save.lz)return;clearTimeout(save.w);save.lz=1;save.w=setTimeout(()=>{save.lz=0;flushSave()},3000)}
 // 每份存檔都記下時間（mp2_ts），開啟時才知道哪一份比較新；寫入失敗（儲存空間滿）會先清出空間再試，還是失敗就提醒
 const prefP=()=>window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Preferences;
-function flushSave(now){if(save.w){clearTimeout(save.w);save.w=0;try{bpTouch()}catch(e){}try{stampFx()}catch(e){}const js=JSON.stringify(D),ts=String(Date.now());save.js=js;save.ts=ts;
-  const P=prefP();if(!lsPut(js,ts))saveWarn(!!P);if(P){clearTimeout(window.__pt);window.__pt=setTimeout(prefPut,400)}}
+function flushSave(now){if(save.w){clearTimeout(save.w);save.w=0;save.lz=0;try{bpTouch()}catch(e){}try{stampFx()}catch(e){}const js=JSON.stringify(D),ts=String(Date.now());save.js=js;save.ts=ts;
+  const P=prefP();if(!lsPut(js,ts))saveWarn(!!P);if(P){clearTimeout(window.__pt);window.__pt=setTimeout(()=>idle(prefPut),1500)}}
  if(now&&window.__pt){clearTimeout(window.__pt);return prefPut()}return Promise.resolve()}
 function prefPut(){window.__pt=0;const P=prefP(),js=save.js,ts=save.ts;save.js=null;if(!P||!js)return Promise.resolve();return P.set({key:"mp2",value:js}).then(()=>P.set({key:"mp2_ts",value:ts})).catch(()=>{})}
 function lsTry(js,ts){try{localStorage.setItem("mp2",js)}catch(e){return 0}try{localStorage.setItem("mp2_ts",ts)}catch(e){try{localStorage.removeItem("mp2_ts")}catch(x){}}return 1}
@@ -740,7 +747,7 @@ async function updFx(force){
   const r=await fetch("https://open.er-api.com/v6/latest/USD",{signal:c.signal});clearTimeout(tm);
   const j=await r.json();if(j.result!="success"||!j.rates||!j.rates.TWD)throw 0;
   Object.keys(D.rates).forEach(k=>{if(j.rates[k])D.rates[k]=+(j.rates.TWD/j.rates[k]).toFixed(4)});
-  D.fxDate=today();save();return"ok"}catch(e){return"fail"}}
+  D.fxDate=today();saveLazy();return"ok"}catch(e){return"fail"}}
 async function refFx(){toast("更新中…");const r=await updFx(true);toast(r=="ok"?"匯率已更新":"無法連線，沿用上次匯率");openFx()}
 function fxc(){const R={TWD:1,...D.rates};$("x4").textContent=(+$("x1").value*R[$("x2").value]/R[$("x3").value]).toLocaleString("en-US",{maximumFractionDigits:3})+" "+$("x3").value}
 // 新增幣別：先抓到匯率才加入；抓不到就請使用者自己輸入，不會用 1 當匯率
@@ -1458,7 +1465,7 @@ function clrPend(aid,hid){const a=D.accs.find(x=>x.id==aid),h=(a.hold||[]).find(
 function delHold(aid,hid){const a=D.accs.find(x=>x.id==aid);a.hold=(a.hold||[]).filter(x=>x.id!=hid);D.rec=D.rec.filter(r=>!(r.dca&&r.to==aid&&r.hid==hid));save();closeM();render()}
 async function refPx(){toast("更新股價中…");const r=await updPrices(true);toast(r=="ok"&&!D.pxErr?"股價已更新":r=="ok"?"部分沒抓到："+D.pxErr:r=="none"?"沒有需要自動更新的持股":D.pxErr?"抓不到："+D.pxErr:"無法取得股價，請見「代號清單」的說明");render()}
 async function updCpi(){if(D.cpiDate==today())return;
- for(const u of ["prices.json",D.pxUrl||PX_URL].filter(Boolean)){try{const r=await fetch(u+(u.includes("?")?"&":"?")+"_="+Date.now(),{cache:"no-store"});if(!r.ok)continue;const j=await r.json();if(j.cpi&&isFinite(j.cpi.v)){D.cpi=j.cpi;D.cpiDate=today();save();return}}catch(e){}}}
+ for(const u of ["prices.json",D.pxUrl||PX_URL].filter(Boolean)){try{const r=await fetch(u+(u.includes("?")?"&":"?")+"_="+Date.now(),{cache:"no-store"});if(!r.ok)continue;const j=await r.json();if(j.cpi&&isFinite(j.cpi.v)){D.cpi=j.cpi;D.cpiDate=today();saveLazy();return}}catch(e){}}}
 const YHD={headers:{"User-Agent":"Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36",Accept:"application/json"}};
 async function yq(ys,rg,ev){let last="";for(const h of["query1","query2"]){try{const r=await fetch("https://"+h+".finance.yahoo.com/v8/finance/chart/"+encodeURIComponent(ys)+"?range="+rg+"&interval=1d"+(ev?"&events="+ev:""),YHD);if(!r.ok){last="HTTP "+r.status;continue}const j=await r.json();if(j.chart&&j.chart.result&&j.chart.result[0])return j;last=(j.chart&&j.chart.error&&j.chart.error.description)||"沒有資料"}catch(e){last=String((e&&e.message)||e)}}throw new Error(last)}
 // 代號是 .SI 結尾、市場卻選成台股／美股的持股：改成新加坡股，並把成本與待買進金額依匯率換成新幣（需有新幣匯率才轉）
@@ -1467,7 +1474,7 @@ function fixSgHold(){const sg=D.rates&&D.rates.SGD;if(!(sg>1))return 0;let n=0;D
  h.mk="sg";h.sym=normSym("sg",h.sym);if(D.hist&&D.hist[ok]){D.hist[histKey(h)]=Object.assign(D.hist[histKey(h)]||{},D.hist[ok]);delete D.hist[ok]}delete h.p;delete h.pv;delete h.perf;delete h.dv;delete h.ifd;n++}}));if(n)D.sgFix=(D.sgFix||0)+n;return n}
 async function updPrices(force){
  if(fixSgHold()){save();toast("已把 .SI 結尾的持股改成新加坡股，成本換算成新幣")}
- const hs=D.accs.flatMap(a=>(a.hold||[]).filter(h=>h.mk!="man"));hs.forEach(h=>{h.sym=normSym(h.mk,h.sym)});const pendN=hs.filter(h=>h.pl&&h.pl.length).length;if(!hs.length)return"none";if(!force&&D.pxDate==today()&&!pendN)return"skip";
+ const hs=D.accs.flatMap(a=>(a.hold||[]).filter(h=>h.mk!="man"));hs.forEach(h=>{h.sym=normSym(h.mk,h.sym)});const pendN=hs.filter(h=>h.pl&&h.pl.length).length;if(!hs.length)return"none";if(!force&&D.pxDate==today()&&(!pendN||Date.now()-(D.pxPT||0)<6*36e5))return"skip";if(pendN)D.pxPT=Date.now();
  const map={};let src=[];const errs=[];
  for(const u of ["prices.json",D.pxUrl||PX_URL].filter(Boolean)){try{const r=await fetch(u+(u.includes("?")?"&":"?")+"_="+Date.now(),{cache:"no-store"});if(r.ok){const j=await r.json();Object.assign(map,j.prices||{});if(j.fx)D.fxh=j.fx;if(Object.keys(j.prices||{}).length)src.push("prices.json "+(j.updated||""))}}catch(e){}}
  if(Object.keys(map).length)D.pxHave=Object.fromEntries(Object.keys(map).map(k=>[k,1]));
@@ -1491,7 +1498,7 @@ async function updPrices(force){
   for(const h of need){const k=h.mk+":"+h.sym;try{if(!(k in got))got[k]=await yInfo(h);const r=got[k];const nx=h.mk=="tw"&&ex&&ex[h.sym];
    if(r||nx){if(r&&r.perf)h.perf=r.perf;if((r&&r.dv)||nx)h.dv={...((r&&r.dv)||h.dv||{}),...(nx?{next:nx}:{})};h.ifd=today();ich=1}}catch(e){}}}
  const rs=resolveDca();if(D.hist)for(const k in D.hist){const H=D.hist[k],ds=Object.keys(H).sort();if(ds.length>700)ds.slice(0,ds.length-700).forEach(d=>delete H[d])}
- const dvn=divSyncAll();if(ok||rs||ich||dvn)save();return ok||rs?"ok":"fail"}
+ const dvn=divSyncAll();if(ok||rs||ich||dvn)saveLazy();return ok||rs?"ok":"fail"}
 async function yInfo(h){const td=today(),dd=(a,b)=>Math.round((new Date(a+"T00:00Z")-new Date(b+"T00:00Z"))/864e5),C=h.mk=="tw"?[h.sym+".TW",h.sym+".TWO"]:[h.mk=="sg"&&!h.sym.includes(".")?h.sym+".SI":h.sym];
  for(const y of C){let j;try{j=await yq(y,"5y","div")}catch(e){continue}const r=j.chart.result[0],off=(r.meta&&r.meta.gmtoffset)||0,ts=r.timestamp||[],cl=((r.indicators.quote||[])[0]||{}).close||[],ad=((r.indicators.adjclose||[])[0]||{}).adjclose||cl,
   dO=t=>new Date((t+off)*1e3).toISOString().slice(0,10),rows=[];ts.forEach((t,i)=>{if(cl[i]>0&&ad[i]>0)rows.push([dO(t),cl[i],ad[i]])});if(!rows.length)continue;
@@ -1795,7 +1802,8 @@ async function restoreBak(){const b=await kv("bak"),raw=(b&&b.raw)||localStorage
 try{if("serviceWorker" in navigator&&/^https?:/.test(location.protocol)&&!window.Capacitor&&location.hostname!="localhost")navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
 // 啟動：放在所有宣告之後執行，避免用到還沒初始化的 const（之前 addM 就是這樣當掉）
 if(!D){if(window.Capacitor){D={leds:[{n:"日用總資產",i:"notebook"}],mems:["自己"],budget:0,accs:[{id:1,n:"現金",t:"現金",init:0}],tx:[]};fix()}else seed()}else fix();
-updFx();updPrices();updCpi();
+// 網路更新延後到畫面出來、手機空閒時才開始，剛開 App 就能直接操作
+setTimeout(()=>idle(()=>{updFx();updPrices().then(r=>{if(r=="ok"&&!$("md").classList.contains("show"))render()}).catch(()=>{});updCpi()}),1200);
 // App 從背景回到前景且日期已變（隔夜沒關 App）：補跑週期記帳、定存利息與股價更新
 let bootDay=today();document.addEventListener("visibilitychange",()=>{if(document.hidden)return;const t=today();if(t==bootDay)return;const od=bootDay;bootDay=t;
  try{if(S.ym==od.slice(0,7))S.ym=t.slice(0,7);runRec();runTD();save();render();updFx();updPrices().then(()=>render()).catch(()=>{});updCpi()}catch(e){}});
