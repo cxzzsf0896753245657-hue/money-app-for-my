@@ -11,7 +11,9 @@
 | `assets/` | APK 的 App 圖示來源（1024 像素） |
 | `capacitor.config.json`、`package.json`、`package-lock.json` | 打包設定（App 名稱、套件版本；lock 檔固定實際版本，打包更穩定） |
 | `.github/workflows/build-apk.yml` | 打包 APK 的自動流程 |
-| `.github/workflows/update-prices.yml`、`scripts/update_prices.py`、`symbols.txt` | 每天自動抓股價（可選） |
+| `.github/workflows/update-prices.yml`、`scripts/update_prices.py`、`symbols.txt` | 每天自動抓股價（可選），結果寫入 `prices.json` |
+| `signing/money-app.keystore` | APK 簽章金鑰（見第三節） |
+| `tests/` | 常用備註的自動測試，不會包進 App |
 
 ## 一、打包 APK（全自動）
 
@@ -19,7 +21,7 @@
 - 打包完成會自動發布到 **Releases**，版本號是 `v1.0.執行次數`。
 - **最新版固定下載連結**（存成手機書籤，點了就下載最新 APK）：
   `https://github.com/cxzzsf0896753245657-hue/money-app-for-my/releases/latest/download/money-app.apk`
-- **線上更新（v1.0.24 起）**：App 開啟時會自動檢查 `www/index.html` 有沒有新版，有的話在背景下載，畫面下方出現「新版已下載完成 → 立即套用」。不用再下載 APK。
+- **線上更新（v1.0.24 起）**：App 開啟時會先查 `www/index.html` 最新的 commit，有變動才在背景下載，畫面下方出現「新版已下載完成 → 立即套用」。不用再下載 APK。
   - 只有加了新的手機功能（新套件、圖示、權限）時才需要重新安裝 APK。
   - 套用後若 App 打不開，下次開啟會自動退回安裝包內建的版本；改裝新的 APK 後也會自動丟掉舊的線上版本。
   - 這個功能讀的是公開的 raw.githubusercontent.com，repo 改成 Private 就會失效。
@@ -34,13 +36,11 @@
 
 1. 編輯 `symbols.txt`，換成你的持股代號（刪掉的代號，下次更新時也會從 `prices.json` 移除），格式 `tw:2330`、`us:AAPL`、`sg:D05`（新加坡股，不用加 .SI）、`fund:A36004`（基金，填鉅亨網代碼：在鉅亨網打開該基金頁面，網址裡 A 開頭的那段就是）（App 裡「帳戶詳情 → 持股 → 代號清單」可以複製；或在那裡貼上 GitHub fine-grained token（只選這個 repo，Contents 與 Actions 開 Read and write），App 會自動把新持股加進 `symbols.txt` 並觸發更新，token 只存在手機）。
 2. （自動）股票另外會抓近 1／3／5 年年化報酬、近 12 個月配息、殖利率與除息日，顯示在持股明細；台股下次除息日取自證交所預告表，其他市場為依去年同期推算的預估。基金只有每日淨值（鉅亨網非官方介面，改版可能失效）。
-3. 到 Actions → **update-prices** → Run workflow 手動跑一次，之後平日台灣時間 16:30 會自動更新，結果存在 repo 根目錄的 `prices.json`。
-4. 在 App 的「帳戶詳情 → 持股 → 代號清單」最下面，貼上股價檔網址：
-   `https://raw.githubusercontent.com/你的帳號/你的倉庫/main/prices.json`
-   （Private repo 讀不到，需要改成 Public）。
+3. 到 Actions → **update-prices** → Run workflow 手動跑一次，之後平日台灣時間 16:30 會自動更新（GitHub 排程常會晚幾個小時；股價日期以交易日為準，不受影響），結果存在 repo 根目錄的 `prices.json`。
+4. App 預設就讀本專案的 `prices.json`，不用設定。要改讀別的檔案，到「帳戶詳情 → 持股 → 代號清單 → 手動方式」填股價檔網址（要能公開讀取）。
 5. 債券等沒有公開報價的商品，請在 App 裡選「手動報價」自行輸入。
 
-APK 版沒填網址時，預設讀本專案的 `prices.json`（raw.githubusercontent.com）；另外也會直接連證交所、Yahoo、鉅亨網抓價。不在 `symbols.txt` 裡的股票，APK 版也會自己向 Yahoo 抓近 1／3／5 年報酬、配息與近半年收盤價（每檔每天一次），台股再加上證交所的除息預告；所以 `symbols.txt` 只需要放想讓網頁版也看得到的代號。
+APK 版會直接連證交所、Yahoo、鉅亨網抓價。不在 `symbols.txt` 裡的股票，APK 版也會自己向 Yahoo 抓近 1／3／5 年報酬、配息與近半年收盤價（每檔每天一次），台股再加上證交所的除息預告；所以 `symbols.txt` 只需要放想讓網頁版也看得到的代號。
 
 通膨率：先試 IMF 公開資料（目前會擋 GitHub 的自動抓取），抓不到就用 `scripts/update_prices.py` 裡 `MANUAL_CPI` 的主計總處全年數字，每年 1 月公布後加一行即可。
 

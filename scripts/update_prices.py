@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """讀取 symbols.txt，抓最新股價，寫入 prices.json（只用 Python 標準函式庫）。
-prices.json 會另外存每檔近半年的每日收盤價（h），供 app 的定期定額依扣款日換算。
+prices.json 會另外存每檔近半年每日、更早到 5 年每週的收盤價（h），供 app 的定期定額依扣款日換算。
+日期一律用「交易日」，不用執行當天：GitHub 排程常延到隔天凌晨才跑，用執行日會記到錯的日期。
 symbols.txt 每行一檔：tw:2330（台股，含上櫃）、us:AAPL（美股）、sg:D05（新加坡股，不用加 .SI）或 fund:A36004（基金，鉅亨網代碼），# 開頭是註解。
 抓不到的代號會保留 prices.json 裡上一次的價格；已從 symbols.txt 移除的代號會一併刪掉。"""
-import json, os, sys, urllib.request, datetime
+import datetime, json, os, re, sys, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TZ = datetime.timezone(datetime.timedelta(hours=8))
@@ -28,7 +29,7 @@ def tw_table():
         for x in get("https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL"):
             code, p, ch = x.get("Code"), num(x.get("ClosingPrice")), num(x.get("Change"))
             if code and p:
-                out[code] = {"p": p, "pv": round(p - ch, 4) if ch is not None else None}
+                out[code] = {"p": p, "pv": round(p - ch, 4) if ch is not None else None, "d": roc_date(x.get("Date"))}
     except Exception as e:  # noqa: BLE001
         print("證交所抓取失敗：", e)
     try:
@@ -36,7 +37,7 @@ def tw_table():
             code = x.get("SecuritiesCompanyCode") or x.get("Code")
             p, ch = num(x.get("Close") or x.get("ClosingPrice")), num(x.get("Change"))
             if code and p and code not in out:
-                out[code] = {"p": p, "pv": round(p - ch, 4) if ch is not None else None}
+                out[code] = {"p": p, "pv": round(p - ch, 4) if ch is not None else None, "d": roc_date(x.get("Date"))}
     except Exception as e:  # noqa: BLE001
         print("櫃買中心抓取失敗：", e)
     return out
@@ -44,10 +45,17 @@ def tw_table():
 
 def us_quote(sym):
     j = get(f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range=5d&interval=1d")
-    m = j["chart"]["result"][0]["meta"]
+    r = j["chart"]["result"][0]
+    m = r["meta"]
     p = num(m.get("regularMarketPrice"))
-    pv = num(m.get("chartPreviousClose") or m.get("previousClose"))
-    return {"p": p, "pv": pv} if p else None
+    if not p:
+        return None
+    off = m.get("gmtoffset") or 0
+    d = _d(m["regularMarketTime"], off).isoformat() if m.get("regularMarketTime") else None
+    # 昨收＝交易日前一天的收盤；meta 的 chartPreviousClose 是整段（5 天）之前的收盤，不能用
+    days = [(_d(t, off).isoformat(), c) for t, c in zip(r.get("timestamp") or [], r["indicators"]["quote"][0].get("close") or []) if c]
+    prev = [c for x, c in days if d and x < d]
+    return {"p": p, "pv": round(prev[-1], 4) if prev else None, "d": d}
 
 
 def _d(ts, off=0):
@@ -112,6 +120,20 @@ def history(mk, sym, today):
     return None
 
 
+def drop_bad(old, new, today):
+    """清掉以前用執行日誤記的價格：近 190 天內的週末，以及不在歷史裡、又跟前一個交易日同價的日期。"""
+    lim = (datetime.date.fromisoformat(today) - datetime.timedelta(days=190)).isoformat()
+    both, out, prev = {**old, **new}, {}, None
+    for d in sorted(both):
+        bad = d >= lim and d not in new and (datetime.date.fromisoformat(d).weekday() > 4 or both[d] == prev)
+        if bad:
+            continue
+        prev = both[d]
+        if d in old:
+            out[d] = old[d]
+    return out
+
+
 def fx_hist(cur):
     """近 5 年每週一筆的匯率（1 外幣 = ? 台幣），app 用來把外幣持股成本依買入當時匯率換成台幣。"""
     j = get(f"https://query1.finance.yahoo.com/v8/finance/chart/{cur}TWD=X?range=5y&interval=1wk")
@@ -154,7 +176,6 @@ def fund_nav(code, pages=13):
 
 def roc_date(s):
     """民國日期 '1150120' 或 '115/01/20' → '2026-01-20'"""
-    import re
     m = re.match(r"^(\d{2,3})\D?(\d{2})\D?(\d{2})$", str(s).strip())
     if not m:
         return None
@@ -238,7 +259,19 @@ def main():
             old = prices.get(sym) or {}
             old_h = old.get("h") or {}
             info = (history(mk, sym, today) if mk != "fund" else {"h": q.pop("h", None)}) or {}
-            old_h.update(info.get("h") or {})
+            new_h = info.get("h") or {}
+            if new_h and mk != "fund":
+                if q.get("d"):
+                    new_h.setdefault(q["d"], q["p"])  # Yahoo 偶爾會缺一天，用證交所的補上
+                old_h = drop_bad(old_h, new_h, today)
+                # 證交所資料有時慢一天：歷史裡有更新的交易日就用它
+                last = max(new_h)
+                if not q.get("d") or last > q["d"]:
+                    q = {"p": new_h[last], "d": last}
+                    ds = sorted({**old_h, **new_h})
+                    if len(ds) > 1:
+                        q["pv"] = {**old_h, **new_h}[ds[-2]]
+            old_h.update(new_h)
             old_h[q.get("d") or today] = q["p"]
             # 近 190 天每日、更早每週一筆，最多約 5.5 年
             td0, wk, keep = datetime.date.fromisoformat(today), {}, []
