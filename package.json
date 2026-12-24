@@ -4,7 +4,7 @@
   "private": true,
   "description": "記帳本（網頁 App，用 Capacitor 打包成 Android APK）",
   "scripts": {
-    "test": "npm i --no-save jsdom@24 fake-indexeddb && node tests/quick-notes.test.js www/index.html"
+    "test": "npm i --no-save jsdom@24 fake-indexeddb && node tests/quick-notes.test.js www/index.html && node tests/chart-budget-bar.test.js www/index.html"
   },
   "dependencies": {
     "@capacitor/android": "^6.1.2",

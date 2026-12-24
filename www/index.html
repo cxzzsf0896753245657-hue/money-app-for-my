@@ -320,7 +320,7 @@ const rid=()=>{const x=Math.max(Date.now()+Math.floor(Math.random()*1e6),(rid.l|
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 let D=null,S={tab:"book",led:"總資產",ym:today().slice(0,7),ct:"exp",sub:"cat",edit:null,f:{},fl:{},rot:0};
 try{D=JSON.parse(window.__mp2||localStorage.getItem("mp2"))}catch(e){}
-const APP_VER="2026.12.22b";
+const APP_VER="2026.12.24a";
 // GitHub Actions 每天產生的股價檔（含新加坡股、基金、通膨率）。設定頁沒填網址時就讀這裡。
 const PX_URL="https://raw.githubusercontent.com/cxzzsf0896753245657-hue/money-app-for-my/main/prices.json";
 // 線上更新（僅 App 版）：從 GitHub 讀最新的頁面，有變動就存起來，重新開啟後套用
@@ -499,12 +499,14 @@ function vCht_(){
  <div class="tr" style="padding:4px 20px 6px"><b>${S.sub=="cat"?"類別":S.sub=="acc"?"帳戶":"成員"}排行</b>${S.sub=="cat"?`<div class="sg cp" style="margin:0"><i class="pill" style="opacity:${nOpen==0||nOpen==expl.length?1:0};transform:translateX(${nOpen&&nOpen==expl.length?"100%":"0"})"></i><button class="${nOpen==0?"on":""}" onclick="cxAll(0)">全部收合</button><button class="${nOpen&&nOpen==expl.length?"on":""}" onclick="cxAll(1)">全部展開</button></div>`:""}</div><section class="card" style="padding:4px 0">`;
  S.cxo=S.cxo||{};const BG=S.ct=="exp"&&S.sub=="cat"?catBud():{};
  items.forEach(it=>{const op=S.sub=="cat"&&S.cxo[it.n]&&(Object.keys(it.s).length>1||it.n!=Object.keys(it.s)[0]),can=S.sub=="cat"&&(Object.keys(it.s).length>1||it.n!=Object.keys(it.s)[0]);
-  h+=`<button class="crh" data-k="${esc(it.n)}" onclick="ctxGo(this)">${tl(it.i,it.c,40)}<div class="m"><div class="tr" style="gap:8px"><b style="font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(it.n)}</b><b style="font-size:16px;white-space:nowrap">${fmt(it.v)}</b></div><div class="cbar"><i style="width:${Math.max(2,it.v/tot*100)}%;background:${it.c}"></i></div><small>${(it.v/tot*100).toFixed(1)}%・${it.cn} 筆${S.sub=="cat"&&S.ct=="exp"&&BG[it.n]?bgTxt(it.v,BG[it.n]):""}</small></div>${can?`<span class="cv cvb ${op?"o":""}" role="button" aria-label="展開子分類" onclick="event.stopPropagation();cxT(this.closest('.crh'))">${ic("chevron-down",18)}</span>`:`<span class="cvb" style="color:var(--sub)">${ic("chevron-right",18)}</span>`}</button>`;
+  h+=`<button class="crh" data-k="${esc(it.n)}" onclick="ctxGo(this)">${tl(it.i,it.c,40)}<div class="m"><div class="tr" style="gap:8px"><b style="font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(it.n)}</b><b style="font-size:16px;white-space:nowrap">${fmt(it.v)}</b></div><div class="cbar">${S.sub=="cat"&&S.ct=="exp"&&BG[it.n]?bgBar(it.v,BG[it.n],it.c):`<i style="width:${Math.max(2,it.v/tot*100)}%;background:${it.c}"></i>`}</div><small>${(it.v/tot*100).toFixed(1)}%・${it.cn} 筆${S.sub=="cat"&&S.ct=="exp"&&BG[it.n]?bgTxt(it.v,BG[it.n]):""}</small></div>${can?`<span class="cv cvb ${op?"o":""}" role="button" aria-label="展開子分類" onclick="event.stopPropagation();cxT(this.closest('.crh'))">${ic("chevron-down",18)}</span>`:`<span class="cvb" style="color:var(--sub)">${ic("chevron-right",18)}</span>`}</button>`;
   if(can){h+=`<div class="xw ${op?"o":""}" data-k="${esc(it.n)}"><div class="xi">`+Object.entries(it.s).sort((x,y)=>y[1]-x[1]).map(([n,v])=>`<button class="lr s" data-k="${esc(it.n)}" data-s="${esc(n)}" onclick="ctxGo(this)"><span class="n">${esc(n)}</span><span class="p">${Math.round(v/tot*100)}%</span><span class="v">${fmt(v)}</span></button>`).join("")+`</div></div>`}});
  return h+"</section>"}
 // 圖表支出排行顯示預算：用預算規劃的「日常變動」額度與有比對類別的「不定期」全年金額，依選的期間長度換算
 function catBud(){const m=(S.cr.z<today()?S.cr.z:today()).slice(0,7),cur=today().slice(0,7),b=m<cur&&D.bph&&D.bph[m]?bpN(D.bph[m]):bpLive(),o={},mo=Math.max(1,Math.round(daysBetween(S.cr.a,S.cr.z)/30.44));
  b.daily.forEach(x=>{if(x.cat)o[x.cat]=(o[x.cat]||0)+x.amt*mo});b.annual.forEach(x=>{if(x.cat)o[x.cat]=(o[x.cat]||0)+x.amt/12*mo});return o}
+// 有預算的類別：進度條 = 預算使用率（與底下的「預算・%」一致），超過 100% 填滿並變紅；80% 以上變黃
+const bgBar=(v,b,c)=>{const p=Math.round(v/b*100);return`<i style="width:${Math.max(2,Math.min(100,p))}%;background:${p>100?"var(--exp)":p>=80?"#c9a04a":c}"></i>`};
 const bgTxt=(v,b)=>{const p=Math.round(v/b*100);return`・<span style="color:${p>100?"var(--exp)":p>=80?"#c9a04a":"var(--sub)"}">預算 ${fmt(rnd100(b))}・${p}%</span>`};
 function ctxSub(n){const P=S.page;S.page={...P,s:n,all:n?undefined:1,bk:P,by:scrollY};render();scrollTo(0,0)}
 function ctxGo(b){S.page={t:"ctx",ct:S.ct,sub:S.sub,k:b.dataset.k,s:b.dataset.s||null};render();scrollTo(0,0)}
