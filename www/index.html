@@ -299,14 +299,14 @@ inc:[{n:"未分組",i:"inbox",c:"#4a9f85",s:[["薪水","briefcase"],["獎金","a
 const EMO={"🏠":"house","🧴":"shopping-basket","🔌":"plug-zap","🎫":"hand-heart","🎀":"gamepad-2","🎮":"gamepad-2","🎬":"clapperboard","🍔":"utensils","🥬":"carrot","🚗":"car","🛵":"bike","🚌":"bus","🎁":"gift","🐱":"cat","📦":"package","💼":"briefcase","🧧":"award","📈":"trending-up","💰":"coins","📔":"notebook","🛂":"shopping-bag","🏖️":"tree-palm","📒":"book-open"};
 let C=C0;
 const flat=t=>C[t].flatMap(p=>p.s.map(([n,i])=>({k:p.n+"/"+n,n,i,p:p.n,c:p.c,pi:p.i})));
-const fnd=(t,k)=>k===""&&t!="trf"?{n:"餘額校正",i:"pencil",p:"餘額校正",c:"#6f7a93",pi:"pencil"}:t=="trf"?{n:"轉帳",i:"arrow-left-right",p:"轉帳",c:"#6f7a93",pi:"arrow-left-right"}:flat(t).find(x=>x.k==k)||{n:k.split("/").pop(),i:"package",p:k.split("/")[0],c:"#6f7a93",pi:"package"};
+const fnd=(t,k)=>k===""&&t!="trf"?{n:"餘額校正",i:"pencil",p:"餘額校正",c:"#6f7a93",pi:"pencil"}:t=="trf"?{n:"轉帳",i:"arrow-left-right",p:"轉帳",c:"#6f7a93",pi:"arrow-left-right"}:flat(t).find(x=>x.k==k)||(k.startsWith("分帳/")?{n:k.slice(3),i:"heart-handshake",p:"分帳",c:"#4fb3a5",pi:"heart-handshake"}:0)||{n:k.split("/").pop(),i:"package",p:k.split("/")[0],c:"#6f7a93",pi:"package"};
 const COL=["#6b8fd6","#df8a72","#4fb3a5","#9a86d6","#c9a04a","#d97a9c","#4a9f85"];
-const AT=["現金","金融卡","信用卡","電子支付","代墊","股票","基金","債券","定存"],AI={"現金":"banknote","金融卡":"landmark","信用卡":"credit-card","電子支付":"smartphone","股票":"trending-up","基金":"chart-pie","債券":"receipt","定存":"piggy-bank","代墊":"heart-handshake"};
-const BG=["日常","儲蓄","投資"],TG={"代墊":"日常","現金":"日常","電子支付":"日常","信用卡":"日常","金融卡":"日常","定存":"儲蓄","股票":"投資","基金":"投資","債券":"投資"};
+const AT=["現金","金融卡","信用卡","電子支付","股票","基金","債券","定存"],AI={"現金":"banknote","金融卡":"landmark","信用卡":"credit-card","電子支付":"smartphone","股票":"trending-up","基金":"chart-pie","債券":"receipt","定存":"piggy-bank"};
+const BG=["日常","儲蓄","投資"],TG={"現金":"日常","電子支付":"日常","信用卡":"日常","金融卡":"日常","定存":"儲蓄","股票":"投資","基金":"投資","債券":"投資"};
 const accG=a=>a.g||TG[a.t]||"日常";
 const SC=(()=>{try{return new Intl.Collator("zh-Hant-TW-u-co-stroke",{numeric:true})}catch(e){return new Intl.Collator("zh-TW",{numeric:true})}})();
 function grpAccs(list){const ts=[...AT,...new Set(list.map(a=>a.t).filter(t=>!AT.includes(t)))];return BG.map(g=>({g,types:ts.map(t=>({t,items:list.filter(a=>accG(a)==g&&a.t==t).sort((x,y)=>SC.compare(x.n||"",y.n||""))})).filter(x=>x.items.length)})).filter(x=>x.types.length)}
-const ACOL={"代墊":"#4fb3a5","現金":"#4a9f85","金融卡":"#6b8fd6","信用卡":"#cc6468","電子支付":"#9a86d6","股票":"#df8a72","基金":"#c9a04a","債券":"#4fb3a5","定存":"#d97a9c"};
+const ACOL={"現金":"#4a9f85","金融卡":"#6b8fd6","信用卡":"#cc6468","電子支付":"#9a86d6","股票":"#df8a72","基金":"#c9a04a","債券":"#4fb3a5","定存":"#d97a9c"};
 const $=id=>document.getElementById(id);
 const r3=n=>Math.round(Math.abs(n)*1000)/1000,f3=n=>r3(n).toLocaleString("en-US",{maximumFractionDigits:3}),sn=n=>n<0&&r3(n)>0?"-":"";
 const i0=n=>Math.round(Math.abs(n)).toLocaleString("en-US"),si=n=>n<0&&Math.round(Math.abs(n))>0?"-":"";
@@ -433,7 +433,7 @@ function render0(){const k=S.page?"p:"+S.page.t:"t:"+S.tab,ch=S.pkk!==undefined&
 let snapT=0;function snapSave(){clearTimeout(snapT);snapT=setTimeout(()=>{try{if(S.page||S.tab!="book")return;const r=document.documentElement,m=$("main").innerHTML;if(m.length>300000)return;localStorage.setItem("mp_snap",JSON.stringify({s:r.getAttribute("style")||"",t:r.dataset.theme||"",m,n:$("nav").innerHTML}))}catch(e){}},800)}
 function render1(){
  applyTheme();mvGo();
- if(S.page){$("nav").style.display="none";$("main").innerHTML=({cats:pgCats,leds:pgLeds,accd:pgAcc,accs:pgAccs,recs:pgRecs,recnew:pgRecNew,recf:pgRecF,plan:pgPlan,range:pgRange,buds:pgBuds,bplan:pgBPlan,budnew:pgBudNew,budf:pgBudF,ctx:pgCtx,grps:pgGrps,grp:pgGrp})[S.page.t]();return}
+ if(S.page){$("nav").style.display="none";$("main").innerHTML=({cats:pgCats,leds:pgLeds,accd:pgAcc,accs:pgAccs,recs:pgRecs,recnew:pgRecNew,recf:pgRecF,plan:pgPlan,range:pgRange,buds:pgBuds,bplan:pgBPlan,budnew:pgBudNew,budf:pgBudF,ctx:pgCtx,grps:pgGrps,grp:pgGrp,grpd:pgGrpD})[S.page.t]();return}
  $("nav").style.display="";
  $("nav").innerHTML=[["book","notebook-pen","記帳本"],["wal","wallet","錢包"],["add"],["cht","chart-pie","圖表"],["more","layout-grid","更多"]].map(([k,i,l])=>k=="add"?`<button class="fab" onclick="openAdd()" aria-label="新增記帳">${ic("plus",28)}</button>`:`<button class="t ${S.tab==k?"on":""}" onclick="tab('${k}')">${ic(i,24)}${l}</button>`).join("");
  $("main").innerHTML=({book:vBook,wal:vWal,cht:vCht,more:vMore})[S.tab]();navInd()}
@@ -451,16 +451,16 @@ function vBook_(){
  const left=Math.max(0,Math.ceil((new Date(y+"-12-31")-new Date(today()))/864e5)),pc=ybud()?Math.min(100,used/ybud()*100):0;
  let h=`<div style="height:calc(8px + env(safe-area-inset-top,0px))"></div>`+
  `<div class="chips">${["總資產",...D.leds.map(l=>l.n)].map(n=>{const l=D.leds.find(x=>x.n==n);return`<button class="chip ${S.led==n?"on":""}" onclick="S.fx='nu@b';S.led='${escJ(n)}';render()">${ic(l?l.i:"book-open",18)}${esc(n)}</button>`}).join("")}</div>
- ${recAlert()}${ccAlert()}${gAlert()}<section class="card sumc"><div style="margin:-6px 0 4px;color:var(--tx)">${mnav()}</div><div class="sl">${S.br?"期間":S.ym==today().slice(0,7)?"本月":(+S.ym.slice(5))+" 月"}結餘・${esc(S.led)}</div><div class="sb ${i-e<0?"exp":""}" data-cu="book:bal">${(i-e<0?"-":"")+fmt(Math.abs(i-e))}</div>
+ ${recAlert()}${ccAlert()}<section class="card sumc"><div style="margin:-6px 0 4px;color:var(--tx)">${mnav()}</div><div class="sl">${S.br?"期間":S.ym==today().slice(0,7)?"本月":(+S.ym.slice(5))+" 月"}結餘・${esc(S.led)}</div><div class="sb ${i-e<0?"exp":""}" data-cu="book:bal">${(i-e<0?"-":"")+fmt(Math.abs(i-e))}</div>
  <div class="s2"><div><span class="sl">收入</span><b class="inc">${fmt(i)}</b></div><div class="dv"></div><div><span class="sl">支出</span><b class="exp">${fmt(e)}</b></div></div>
  ${ybud()?`<div class="sbd"><div class="tr"><span>${y} 年度預算已用 <b>${Math.round(pc)}%</b></span><span style="color:var(--sub)">剩 ${fmt(Math.max(0,ybud()-used))}</span></div><div class="sp"><i style="width:${pc}%;${pc>=100?"background:var(--exp)":""}"></i></div>${y==today().slice(0,4)?`<small class="s">日均可花 ${fmt(left?Math.max(0,ybud()-used)/left:0)}</small>`:""}</div>`:""}</section>`;
- h+="<!--fx:b-->";if(!L.length)return h+empty("notebook-pen",(S.br?"這段期間":"這個月")+"還沒有記錄<br>點下方的「＋」記下第一筆");
- const g={};L.filter(t=>!t.h).forEach(t=>(g[t.date]=g[t.date]||[]).push(t));
+ const O=gOthers(d=>S.br?d>=S.br.a&&d<=S.br.z:d.startsWith(S.ym));h+="<!--fx:b-->";if(!L.length&&!O.length)return h+empty("notebook-pen",(S.br?"這段期間":"這個月")+"還沒有記錄<br>點下方的「＋」記下第一筆");
+ const g={},go={};L.forEach(t=>(g[t.date]=g[t.date]||[]).push(t));O.forEach(o=>{(go[o.date]=go[o.date]||[]).push(o);g[o.date]=g[o.date]||[]});
  return h+Object.keys(g).sort().reverse().map(d=>{const[,e]=sums(g[d]),w="日一二三四五六"[new Date(d+"T00:00").getDay()];
-  return`<section class="card"><div class="dh"><b>${+d.slice(5,7)} 月 ${+d.slice(8)} 日　週${w}</b><span>${e?"支出 "+fmt(e):""}</span></div>`+g[d].map(txRow).join("")+`</section>`}).join("")}
+  return`<section class="card"><div class="dh"><b>${+d.slice(5,7)} 月 ${+d.slice(8)} 日　週${w}</b><span>${e?"支出 "+fmt(e):""}</span></div>`+g[d].map(txRow).join("")+(go[d]||[]).map(gRow).join("")+`</section>`}).join("")}
 function txRow(t){const c=fnd(t.type,t.cat),f=t.type=="trf";
  const g=f?esc(accN(t.acc))+" → "+esc(accN(t.to))+(t.fx?"・"+fxRT(t.amt,t.toAmt,t.acc,t.to):""):(c.p!=c.n?esc(c.p):""),nt=t.note?`<span style="font-size:12px">${esc(t.note)}</span>`:"",sb0=g&&nt?g+"・"+nt:g||nt,sub=t.sg&&t.gl?(sb0?sb0+"<br>":"")+`<span style="font-size:12px;color:var(--pri)">分帳：${esc(t.gl)}</span>`:sb0;
- return`<button class="row" onclick="openAdd(${t.id})">${tl(c.i,c.c)}<div class="m"><div>${f?(t.fx?"換匯":t.sg?(t.sl=="set"?"分帳結清":"代墊"):"轉帳"):t.adj?"餘額校正":esc(c.n)}</div>${sub?`<small>${sub}</small>`:""}</div><div class="r"><b class="${f?"":t.type}">${f?"":t.type=="exp"?"-":"+"}${fmtC(t.amt,t.cur)}</b>${f?"":esc(accN(t.acc))}</div></button>`}
+ return`<button class="row" onclick="openAdd(${t.id})">${tl(c.i,c.c)}<div class="m"><div>${f?(t.fx?"換匯":"轉帳"):t.adj?"餘額校正":esc(c.n)}</div>${sub?`<small>${sub}</small>`:""}</div><div class="r"><b class="${f?"":t.type}">${f?"":t.type=="exp"?"-":"+"}${fmtC(t.amt,t.cur)}</b>${f?"":esc(accN(t.acc))}</div></button>`}
 function vWal(){
  let as=0,li=0;const bm={};const act=D.accs.filter(a=>a.st!="off");act.forEach(a=>{const b=balV(a),w=b*rate(a.cur);bm[a.id]=b;if(a.st=="on")w<0?li-=w:as+=w});
  const UR={v:unrealAll(act.filter(a=>a.st=="on")),n:act.some(a=>(a.hold||[]).length),pc:upc(unrealAll(act.filter(a=>a.st=="on")),act.filter(a=>a.st=="on"))};
@@ -585,13 +585,11 @@ function pd(e){_d=ang(e)-(S.rot||0);try{e.currentTarget.setPointerCapture(e.poin
 function pm(e){if(_d===null)return;S.rot=ang(e)-_d;$("ag").innerHTML=arcs(PI.items,PI.tot)}
 function pu(){_d=null}
 function openFil(){form("篩選圖表",`<select id="g1"><option value="">全部帳戶</option>${accOpt(D.accs,S.fl.acc)}</select><select id="g2"><option value="">全部成員</option>${opt(D.mems.map(m=>[m,m]),S.fl.mem)}</select>`,()=>{S.fl={acc:gv("g1"),mem:gv("g2")}})}
-// 信用卡帳單金額：一般收支，加上刷卡幫別人先付（分帳代墊）的部分
-const ccAmt=(t,a)=>t.adj?0:t.type!="trf"?(t.acc!=a.id?0:t.type=="exp"?t.amt:-t.amt):t.sl!="adv"?0:t.acc==a.id?t.amt:t.to==a.id?-toAmt(t):0;
 const ccDim=(y,m)=>new Date(y,m+1,0).getDate(),ccAt=(y,m,d)=>new Date(y,m,Math.min(d,ccDim(y,m)));
 function ccNext(a){if(a.t!="信用卡"||!(a.sd>0))return null;
  const t0=new Date(today()+"T00:00"),Y=t0.getFullYear(),M=t0.getMonth(),dd=d=>Math.round((d-t0)/864e5);
  const cls=[-3,-2,-1,0,1].map(k=>ccAt(Y,M+k,a.sd)),nc=cls.find(c=>c>=t0),lc=cls.filter(c=>c<t0).pop();
- const spent=(x,z)=>D.tx.filter(t=>t.date>isoD(x)&&t.date<=isoD(z)).reduce((s,t)=>s+ccAmt(t,a),0);
+ const spent=(x,z)=>D.tx.filter(t=>(t.type=="exp"||t.type=="inc")&&!t.adj&&t.acc==a.id&&t.date>isoD(x)&&t.date<=isoD(z)).reduce((s,t)=>s+(t.type=="exp"?t.amt:-t.amt),0);
  const dueOf=c=>a.pd>0?(a.pd>a.sd?ccAt(c.getFullYear(),c.getMonth(),a.pd):ccAt(c.getFullYear(),c.getMonth()+1,a.pd)):null;
  let due=null,dueC=null;for(const c of cls){const d=dueOf(c);if(d&&d>=t0){due=d;dueC=c;break}}
  const pr=c=>ccAt(c.getFullYear(),c.getMonth()-1,a.sd);
@@ -613,7 +611,7 @@ async function schedLow(){const LN=window.Capacitor&&Capacitor.Plugins&&Capacito
  try{const L=D.ui&&D.ui.lowOff?[]:recLow(35).filter(x=>x.fn),now=Date.now(),N=[];
   L.forEach((x,i)=>{const d=new Date(addD(x.fn,-3)+"T09:00");if(d.getTime()<now+6e4)return;const it=x.out.filter(e=>e.d<=x.fn);N.push({id:7000+i,title:"扣款餘額不足提醒",body:`${x.a.n} 在 ${(+x.fn.slice(5,7))}/${+x.fn.slice(8)} 要扣 ${it.map(e=>recName(e.r)).join("、")}，預計餘額會不足 ${fmtC(x.fs,x.a.cur)}`,schedule:{at:d,allowWhileIdle:true}})});
   if(!(D.ui&&D.ui.ccOff))D.accs.filter(a=>a.st!="off"&&a.t=="信用卡"&&a.sd>0).forEach((a,i)=>{const c0=ccNext(a);if(!c0)return;[c0.lc,c0.nc].forEach((c,j)=>{if(!c)return;const at=new Date(c);at.setDate(at.getDate()+1);at.setHours(9,0,0,0);if(at.getTime()<now+6e4)return;
-   const pr=ccAt(c.getFullYear(),c.getMonth()-1,a.sd),amt=D.tx.filter(t=>t.date>isoD(pr)&&t.date<=isoD(c)).reduce((s,t)=>s+ccAmt(t,a),0),due=a.pd>0?(a.pd>a.sd?ccAt(c.getFullYear(),c.getMonth(),a.pd):ccAt(c.getFullYear(),c.getMonth()+1,a.pd)):null;
+   const pr=ccAt(c.getFullYear(),c.getMonth()-1,a.sd),amt=D.tx.filter(t=>(t.type=="exp"||t.type=="inc")&&!t.adj&&t.acc==a.id&&t.date>isoD(pr)&&t.date<=isoD(c)).reduce((s,t)=>s+(t.type=="exp"?t.amt:-t.amt),0),due=a.pd>0?(a.pd>a.sd?ccAt(c.getFullYear(),c.getMonth(),a.pd):ccAt(c.getFullYear(),c.getMonth()+1,a.pd)):null;
    N.push({id:7100+i*2+j,title:"信用卡帳單已結帳",body:`${a.n} ${mdT(c)} 結帳，本期記帳消費 ${fmtC(amt,a.cur)}${due?`，繳款日 ${mdT(due)}`:""}。請核對銀行帳單。`,schedule:{at,allowWhileIdle:true}})})});
   const P=await LN.getPending();const old=(P.notifications||[]).filter(n=>n.id>=7000&&n.id<7200).map(n=>({id:n.id}));if(old.length)await LN.cancel({notifications:old});
   if(!N.length)return;let pm=await LN.checkPermissions();if(pm.display=="prompt"||pm.display=="prompt-with-rationale")pm=await LN.requestPermissions();if(pm.display!="granted")return;
@@ -743,7 +741,7 @@ function editRec(id){const r=D.rec.find(x=>x.id==id),G=recGroup(r).sort((a,b)=>d
 function rfCur(){const v=+$("r4").value,a=D.accs.find(x=>x.id==(v||(+($("r9")?$("r9").value:"").split("|")[0])))||{},c=a.cur||"TWD";if($("rcur"))$("rcur").textContent=(CN[c]||c)+"("+c+")";if($("dcur"))$("dcur").textContent=CN[c]||c;if($("dtot"))dcaTot()}
 function pgRecF(){
  if(S.rf.kind=="dca")return pgRecDca();
- const f=S.rf,tr=f.kind=="trf",A=D.accs.filter(a=>(a.st!="off"&&!a.gid)||a.id==f.acc||a.id==f.to),ao=v=>accOpt(A,v);
+ const f=S.rf,tr=f.kind=="trf",A=D.accs.filter(a=>a.st!="off"||a.id==f.acc||a.id==f.to),ao=v=>accOpt(A,v);
  const cu=(D.accs.find(a=>a.id==f.acc)||{}).cur||"TWD",cs='style="width:50%;text-align:right;border:0;background:transparent;margin:0;padding:0"';
  const frow=(i,c,l,sb,ctl,id)=>`<label class="row" style="padding:8px 16px">${tl(i,c,40)}<div class="m"><div>${l}</div>${sb?`<small id="${id}">${sb}</small>`:""}</div>${ctl}</label>`;
  const co=["exp","inc"].map(t=>C[t].map(p=>`<optgroup label="${t=="exp"?"支出":"收入"}・${esc(p.n)}">${p.s.map(x=>{const k=p.n+"/"+x[0];return`<option value="${t}|${esc(k)}" ${f.type==t&&f.cat==k?"selected":""}>${esc(x[0])}</option>`}).join("")}</optgroup>`).join("")).join("");
@@ -798,8 +796,8 @@ const disp=x=>(x||"").replace(/\*/g,"×").replace(/\//g,"÷").replace(/-/g,"−"
 const dlabel=d=>d==today()?"今天":d.slice(5).replace("-","/");
 function recList(t){if(!C[t])return[];const cnt={},since=addD(today(),-183);D.tx.forEach(x=>{if(!x.adj&&x.type==t&&x.date>=since)cnt[x.cat]=(cnt[x.cat]||0)+1});const all=flat(t).map(x=>({k:x.k,n:x.n,i:x.i,c:x.c})),used=all.filter(x=>cnt[x.k]).sort((a,b)=>cnt[b.k]-cnt[a.k]);return[...used,...all.filter(x=>!cnt[x.k])].slice(0,12)}
 function openAdd(id){
- const t=id?D.tx.find(x=>x.id==id):null;S.ge=null;if(t&&t.sg){const L=gBy(t.sg);if(L&&gView(L).ex.some(e=>e.id==t.se))return gTap(L.id,t.se)}S.edit=id||null;const A=D.accs.filter(a=>a.st!="off"&&!a.gid);
- S.f=t?{...t,amt:String(t.amt),tab:"rec",ta:t.toAmt!=null&&t.type=="trf"?String(t.toAmt):""}:{type:"exp",amt:"",cat:(recList("exp")[0]||{}).k,acc:(D.accs.find(a=>a.id==S.la&&a.st!="off"&&!a.gid)||A[0]||D.accs[0]).id,mem:D.mems[0],led:S.led!="總資產"?S.led:(D.leds[0]||{n:"日用總資產"}).n,date:today().startsWith(S.ym)?today():S.ym+"-01",note:"",to:(A[1]||A[0]||D.accs[0]).id,tab:"rec"};
+ const t=id?D.tx.find(x=>x.id==id):null;S.ge=null;if(t&&t.sg){const L=gBy(t.sg);if(L&&gView(L).ex.some(e=>e.id==t.se))return gTap(L.id,t.se)}S.edit=id||null;const A=D.accs.filter(a=>a.st!="off");
+ S.f=t?{...t,amt:String(t.amt),tab:"rec",ta:t.toAmt!=null&&t.type=="trf"?String(t.toAmt):""}:{type:"exp",amt:"",cat:(recList("exp")[0]||{}).k,acc:(D.accs.find(a=>a.id==S.la&&a.st!="off")||A[0]||D.accs[0]).id,mem:D.mems[0],led:S.led!="總資產"?S.led:(D.leds[0]||{n:"日用總資產"}).n,date:today().startsWith(S.ym)?today():S.ym+"-01",note:"",to:(A[1]||A[0]||D.accs[0]).id,tab:"rec"};
  if(t&&t.type=="trf"&&!t.fx&&t.toAmt!=null){const A1=D.accs.find(x=>x.id==t.acc)||{},B1=D.accs.find(x=>x.id==t.to)||{};if((A1.cur||"TWD")!=(B1.cur||"TWD"))S.f.fx=1}
  if(t&&t.type!="trf"){const i=C[t.type].findIndex(p=>(t.cat||"").startsWith(p.n+"/"));if(i>=0)S.f.tab=i}
  S.qe=0;S.kanim=true;sheet();$("md").classList.add("show")}
@@ -811,7 +809,7 @@ function setType(v){keep();S.f.fx=v=="fx"?1:0;if(v=="fx")v="trf";S.f.type=v;if(v
 // 常用備註快選：每個類別（轉帳、換匯共用一組）依記錄自動列出最常用的備註（最近一年優先），D.qn[類別] = {p:固定的備註, h:不再顯示的備註}
 const qnKey=(type,cat)=>type=="trf"?"trf":type+"|"+(cat||"");
 function qnAuto(type,cat){const since=addD(today(),-365),m=new Map();
- D.tx.forEach(x=>{if(x.adj||(x.sg&&x.type=="trf")||x.type!=type||(type!="trf"&&x.cat!=cat))return;const n=String(x.note||"").trim();if(!n)return;let o=m.get(n);if(!o)m.set(n,o={n,r:0,c:0,d:""});o.c++;if(x.date>=since)o.r++;if(x.date>o.d)o.d=x.date});
+ D.tx.forEach(x=>{if(x.adj||x.type!=type||(type!="trf"&&x.cat!=cat))return;const n=String(x.note||"").trim();if(!n)return;let o=m.get(n);if(!o)m.set(n,o={n,r:0,c:0,d:""});o.c++;if(x.date>=since)o.r++;if(x.date>o.d)o.d=x.date});
  return[...m.values()].sort((a,b)=>b.r-a.r||b.c-a.c||b.d.localeCompare(a.d)).map(o=>o.n)}
 function qnList(type,cat){const q=(D.qn||{})[qnKey(type,cat)]||{p:[],h:[]},H=new Set(q.h);return{P:q.p.slice(),A:qnAuto(type,cat).filter(n=>!H.has(n)&&!q.p.includes(n)).slice(0,8),H:q.h.slice()}}
 function qnGet(){const f=S.f,k=qnKey(f.type,f.cat);D.qn=D.qn||{};return D.qn[k]||(D.qn[k]={p:[],h:[]})}
@@ -838,7 +836,7 @@ function pickCat(k){S.f.cat=k;document.querySelectorAll(".cg button").forEach(b=
 function sheet(){
  const sy={"*":"×","/":"÷","-":"−","+":"+"};
  const f=S.f,tr=f.type=="trf",ac=D.accs.find(a=>a.id==f.acc)||D.accs[0]||{},cu=ac.cur||"TWD";
- const AL=D.accs.filter(a=>(a.st!="off"&&!a.gid)||a.id==f.acc||a.id==f.to),gp=!tr&&f.sg&&gBy(f.sg.g),go=gp&&f.sg.p!=gp.me?gName(gp,f.sg.p):"";
+ const AL=D.accs.filter(a=>(a.st!="off")||a.id==f.acc||a.id==f.to),gp=!tr&&f.sg&&gBy(f.sg.g),go=gp&&f.sg.p!=gp.me?gName(gp,f.sg.p):"";
  S.al=go?go+(f.type=="inc"?"收的":"付的")+"("+f.sg.cur+")":(ac.n||"")+"("+cu+")";
  const head=`<div style="background:var(--card);flex:none"><div class="ah" style="padding-bottom:6px">${ib("x","closeM()","關閉")}<div class="seg3" role="tablist">${[["exp","支出"],["inc","收入"],["trf","轉帳"],["fx","換匯"]].map(([k,l])=>{const on=k=="fx"?!!f.fx:k=="trf"?f.type=="trf"&&!f.fx:f.type==k;return`<button role="tab" aria-selected="${on}" class="${on?"on":""}" onclick="setType('${k}')">${l}</button>`}).join("")}</div>${S.edit||S.ge?ib("trash-2","del()","刪除"):""}${ib("check","done()","儲存")}</div></div>`;
  let mid;
@@ -1035,7 +1033,7 @@ function bMatch(b,t){if(b.kind=="global")return true;
  const c=b.cats.length?b.cats.includes(t.cat):null,a=b.accs.length?b.accs.includes(t.acc):null,m=b.mems.length?b.mems.includes(t.mem):null,f=[c,a,m].filter(x=>x!==null);
  return b.kind=="only"?f.every(Boolean):!f.some(Boolean)}
 // 退款：記在收入「退款」類別的記錄，會從沒有指定類別的預算裡扣回
-const isRf=t=>t.type=="inc"&&!t.adj&&/退款|退費|退貨/.test(t.cat||"");
+const isRf=t=>t.type=="inc"&&!t.adj&&(t.sl=="set"||/退款|退費|退貨/.test(t.cat||""));
 function bSpent(b,a,z){const nc=!(b.cats&&b.cats.length);return D.tx.filter(t=>(t.type=="exp"||(nc&&isRf(t)))&&!t.adj&&t.date>=a&&t.date<=z&&(b.led=="總資產"||t.led==b.led)&&bMatch(b,t)).reduce((s,t)=>s+(t.type=="exp"?val(t):-val(t)),0)}
 function budCards(ref){
  if(!D.buds.length)return empty("piggy-bank","還沒有預算<br>設定後，這裡會顯示使用進度");
@@ -1921,29 +1919,30 @@ function gCalc(L){const V=gView(L);if(V.R)return V.R;const z=()=>Object.create(n
  V.ex.forEach(e=>{const r=R.per[e.id]=gCalcE(V,e),g=e.k=="inc"?-1:1,ad=(o,k,x)=>{o[k]=(o[k]||0)+x};
   for(const k in r.paid){ad(R.net,k,g*r.paid[k]);if(e.k!="set")ad(R.paid,k,g*r.paid[k])}for(const k in r.share){ad(R.net,k,-g*r.share[k]);if(e.k!="set")ad(R.share,k,g*r.share[k])}if(e.k!="set")R.tot+=g*r.B});
  return V.R=R}
-// 誰付給誰：先配剛好一樣的金額，其餘由欠最多的付給該收最多的，筆數最多是「人數減一」
-function gSettle(net){const P=[],N=[],out=[];Object.keys(net).sort().forEach(k=>{if(net[k]>0)P.push({k,v:net[k]});else if(net[k]<0)N.push({k,v:-net[k]})});const pay=(n,p,v)=>{out.push({f:n.k,t:p.k,v});n.v-=v;p.v-=v};
- N.forEach(n=>{const p=P.find(p=>p.v==n.v);if(p&&n.v)pay(n,p,n.v)});for(let i=0;i<500;i++){const n=N.filter(x=>x.v).sort((a,b)=>b.v-a.v)[0],p=P.filter(x=>x.v).sort((a,b)=>b.v-a.v)[0];if(!n||!p)break;pay(n,p,Math.min(n.v,p.v))}return out}
+// 誰欠誰：兩個人之間逐筆相抵，所以每個金額點進去都有對得起來的明細
+function gOwe(L){const V=gView(L),R=gCalc(L);if(R.owe)return R.owe;const M=new Map();
+ V.ex.forEach(e=>{const r=R.per[e.id];for(const s in r.share){const q=gAlloc(r.share[s],e.p,e.id+s);for(const p in q){if(p==s||!q[p])continue;const v=e.k=="inc"?-q[p]:q[p],k=s<p?s+"|"+p:p+"|"+s;if(!M.has(k))M.set(k,{v:0,L:[]});const o=M.get(k),x=s<p?v:-v;o.v+=x;o.L.push({e,v:x})}}});
+ const out=[];M.forEach((o,k)=>{const[a,b]=k.split("|"),g=o.v<0?-1:1;out.push({f:g>0?a:b,t:g>0?b:a,v:o.v*g,L:o.L.map(x=>({e:x.e,v:x.v*g}))})});
+ const w=x=>x.t==L.me?0:x.f==L.me?1:2;return R.owe=out.sort((x,y)=>w(x)-w(y)||y.v-x.v||(x.f<y.f?-1:1))}
 const gM=(L,v)=>fmtC(v/gCalc(L).U,gView(L).cur);
-/* ---- 記進我自己的帳本：支出只算我負擔的部分，幫別人先付的錢記成轉到「分帳・群組」帳戶（所以預算和總支出不會多算） ---- */
+/* ---- 記進我自己的帳本：誰付錢就記誰的全額；別人付的只在明細列出來（gOthers），不扣我的帳戶也不算我的支出。
+ 結清時才記：付出去的算支出「分帳/付給別人」，收回來的算收入「分帳/別人還我」（跟退款一樣從預算扣回） ---- */
 function gCat(t,c){const F=flat(t);if(F.some(x=>x.k==c))return c;const n=c.split("/").pop(),s=F.find(x=>x.n==n);return s?s.k:c.includes("/")?c:"其他/"+(c||"其他")}
-function gWal(L){const V=gView(L);let a=D.accs.find(x=>x.gid==L.id);if(!a){a={id:rid(),n:"分帳・"+V.n,t:"代墊",init:0,cur:V.cur,st:"on",gid:L.id};a.gn=a.n;D.accs.push(a)}else if(a.gn!="分帳・"+V.n){if(a.n==a.gn)a.n="分帳・"+V.n;a.gn="分帳・"+V.n}return a}
-const gMyAcc=()=>D.accs.find(a=>a.id==S.la&&a.st!="off"&&!a.gid)||D.accs.find(a=>a.st!="off"&&!a.gid)||D.accs[0];
+const gMyAcc=()=>D.accs.find(a=>a.id==S.la&&a.st!="off")||D.accs.find(a=>a.st!="off")||D.accs[0];
+const gHow=e=>({eq:Object.keys(e.v).length+" 人平分",sh:"依份數",pc:"依比例",am:"依金額"})[e.t];
 function gPost(L){const V=gView(L),R=gCalc(L),U=R.U,me=L.me,want=new Map(),r2=(x,c)=>{const p=10**gDec(c);return Math.round(x*p+1e-7)/p};
- V.ex.forEach(e=>{const r=R.per[e.id],P=(r.paid[me]||0)/U,H=(r.share[me]||0)/U;if(!P&&!H)return;const w=gWal(L);let A=null,tot=0;
-  if(P){const pa=L.pa[e.id]=L.pa[e.id]||{};A=D.accs.find(a=>a.id==pa.a&&!a.gid);if(!A){A=gMyAcc();pa.a=A.id}tot=P*U==r.B&&A.cur==e.cur?e.a:r2(P*rate(V.cur)/rate(A.cur),A.cur);if(P*U==r.B&&A.cur!=e.cur&&A.cur!=V.cur)tot=r2(e.a*rate(e.cur)/rate(A.cur),A.cur)}
-  const inc=e.k=="inc",pa=L.pa[e.id]||{},lab=V.n+"・共 "+fmtC(e.a,e.cur),put=(sl,o)=>want.set(e.id+"|"+sl,{date:e.d,sg:L.id,se:e.id,sl,gl:lab,...o}),fx=c=>c!="TWD"&&V.cur=="TWD"&&c==e.cur?{rt:e.rt}:{};
-  if(e.k=="set"){const o=Object.keys(P?e.v:e.p)[0],nt="分帳結清："+(P?"我 → "+gName(L,o):gName(L,o)+" → 我");
-   if(P)put("set",{type:"trf",cat:"",amt:tot,acc:A.id,to:w.id,toAmt:P,cur:A.cur,note:nt});else{const p2=L.pa[e.id]=L.pa[e.id]||{};let B=D.accs.find(a=>a.id==p2.a&&!a.gid);if(!B){B=gMyAcc();p2.a=B.id}put("set",{type:"trf",cat:"",amt:H,acc:w.id,to:B.id,toAmt:B.cur==e.cur&&H*U==r.B?e.a:r2(H*rate(V.cur)/rate(B.cur),B.cur),cur:w.cur,note:nt})}return}
-  const ty=inc?"inc":"exp",cat=gCat(ty,e.c),mine=Math.min(P,H),mA=P?(H>=P?tot:r2(tot*H/P,A.cur)):0;
-  if(mine)put("own",{type:ty,sc:e.c,cat,amt:mA,acc:A.id,cur:A.cur,note:e.n,...fx(A.cur)});
-  if(P>H){const adv=Math.round((tot-mA)*1000)/1000,nt=(inc?"代收：":"代墊：")+(e.n||cat.split("/").pop());put("adv",{type:"trf",cat:"",amt:inc?Math.round((P-H)*100)/100:adv,acc:inc?w.id:A.id,to:inc?A.id:w.id,toAmt:inc?adv:Math.round((P-H)*100)/100,cur:inc?w.cur:A.cur,note:nt,h:mine?1:0})}
-  if(H>P)put("owe",{type:ty,sc:e.c,cat,amt:Math.round((H-P)*100)/100,acc:w.id,cur:w.cur,note:e.n})});
- let ch=0;const keep=[];D.tx.forEach(t=>{if(t.sg!=L.id){keep.push(t);return}const k=t.se+"|"+t.sl,o=want.get(k);if(!o){ch++;return}want.delete(k);const pa=L.pa[t.se]||{};
-  if(t.sc===o.sc)delete o.cat;if(pa.l)o.led=pa.l;if(pa.m)o.mem=pa.m;if((t.cur!=o.cur||t.amt!=o.amt||t.date!=o.date)&&o.rt==null)o.rt=undefined;let df=0;for(const q in o)if(t[q]!==o[q]){t[q]=o[q];df=1}ch+=df;keep.push(t)});
- want.forEach((o,k)=>{const pa=L.pa[o.se]||{};ch++;keep.push({id:rid(),time:o.date==today()?new Date().toTimeString().slice(0,8):"12:00:00",mem:pa.m&&D.mems.includes(pa.m)?pa.m:D.mems[0],led:pa.l&&D.leds.some(l=>l.n==pa.l)?pa.l:(D.leds[0]||{n:"日用總資產"}).n,...o})});
+ V.ex.forEach(e=>{const r=R.per[e.id],P=(r.paid[me]||0)/U,H=e.k=="set"?(r.share[me]||0)/U:0,M=P||H;if(!M)return;const pa=L.pa[e.id]=L.pa[e.id]||{};let A=D.accs.find(a=>a.id==pa.a);if(!A){A=gMyAcc();pa.a=A.id}
+  const all=M*U==r.B,amt=A.cur==e.cur&&all?e.a:all&&A.cur!=V.cur?r2(e.a*rate(e.cur)/rate(A.cur),A.cur):r2(M*rate(V.cur)/rate(A.cur),A.cur),o={date:e.d,sg:L.id,se:e.id,amt,acc:A.id,cur:A.cur,...(A.cur!="TWD"&&V.cur=="TWD"&&A.cur==e.cur?{rt:e.rt}:{})};
+  if(e.k=="set"){const x=Object.keys(P?e.v:e.p)[0];want.set(e.id,{...o,sl:"set",type:P?"exp":"inc",cat:P?"分帳/付給別人":"分帳/別人還我",note:P?"付給 "+gName(L,x):gName(L,x)+" 還我",gl:V.n+"・結清"})}
+  else want.set(e.id,{...o,sl:"own",type:e.k,sc:e.c,cat:gCat(e.k,e.c),note:e.n,gl:V.n+"・"+gHow(e)})});
+ let ch=0;const keep=[];D.tx.forEach(t=>{if(t.sg!=L.id){keep.push(t);return}const o=want.get(t.se);if(!o){ch++;return}want.delete(t.se);const pa=L.pa[t.se]||{};
+  if(o.sc!==undefined&&t.sc===o.sc)delete o.cat;if(pa.l)o.led=pa.l;if(pa.m)o.mem=pa.m;if((t.cur!=o.cur||t.amt!=o.amt||t.date!=o.date)&&o.rt==null)o.rt=undefined;let df=0;for(const q in o)if(t[q]!==o[q]){t[q]=o[q];df=1}ch+=df;keep.push(t)});
+ want.forEach((o,k)=>{const pa=L.pa[k]||{};ch++;keep.push({id:rid(),time:o.date==today()?new Date().toTimeString().slice(0,8):"12:00:00",mem:pa.m&&D.mems.includes(pa.m)?pa.m:D.mems[0],led:pa.l&&D.leds.some(l=>l.n==pa.l)?pa.l:(D.leds[0]||{n:"日用總資產"}).n,...o})});
  for(const id in L.pa){const p=L.pa[id];delete p.l;delete p.m}
  D.tx=keep;return ch}
+// 別人付、我有分到的：首頁明細列出來，但不顯示扣款金額
+function gOthers(ok){if(S.led!="總資產"&&S.led!=(D.leds[0]||{}).n)return[];return(D.grp||[]).flatMap(L=>gView(L).ex.filter(e=>e.k!="set"&&!e.p[L.me]&&e.v[L.me]&&ok(e.d)).map(e=>({L,e,date:e.d})))}
+function gRow({L,e}){const c=fnd(e.k,gCat(e.k,e.c)),V=gView(L);return`<button class="row" onclick="gTap('${L.id}','${e.id}')">${tl(c.i,c.c)}<div class="m"><div>${esc(c.n)}</div><small>${c.p!=c.n?esc(c.p)+(e.n?"・":""):""}${esc(e.n)}<br><span style="font-size:12px;color:var(--pri)">分帳：${esc(V.n)}・共 ${fmtC(e.a,e.cur)}</span></small></div><div class="r" style="font-size:14px">${esc(gName(L,Object.keys(e.p)[0]))}${e.k=="inc"?"收的":"付的"}</div></button>`}
 /* ---- 同步 ---- */
 const GS={},gEn=t=>new TextEncoder().encode(t),gB64=u=>btoa(Array.from(u,c=>String.fromCharCode(c)).join("")).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""),gUn=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
 const gKC={},gKey=k=>gKC[k]||(gKC[k]=crypto.subtle.importKey("raw",gUn(k),"AES-GCM",false,["encrypt","decrypt"]));
@@ -1962,12 +1961,12 @@ async function gSync(L){if(!L||!L.r)return 0;const G=GS[L.r]=GS[L.r]||{};if(G.on
  try{await gPush(L);ch=await gPull(L);G.er="";G.at=Date.now()}catch(e){G.er=(e&&e.c)||"net"}G.on=0;
  if(D.grp.includes(L)){const po=ch?gPost(L):0;if(ch||q0!=L.q.length||po)save();if(ch&&!G.quiet)gAfter(L,ch);else gDot(L)}
  if(G.again){G.again=0;if(!G.er)return ch+await gSync(L)}return ch}
-const gIdle=()=>!$("md").classList.contains("show")&&$("pkv").style.display=="none"&&(!S.page||S.page.t=="grps"||S.page.t=="grp");
+const gIdle=()=>!$("md").classList.contains("show")&&$("pkv").style.display=="none"&&(!S.page||/^grp/.test(S.page.t));
 function gAfter(L,n){if(gIdle())render();toast(gView(L).n+"：有 "+n+" 筆更新")}
 function gKick(){clearTimeout(gKick.t);gKick.t=setTimeout(gSyncAll,150)}
 function gSyncAll(){gTick.at=Date.now();return Promise.all((D.grp||[]).filter(L=>L.r).map(gSync))}
 // 在分帳頁每 6 秒看一次有沒有別人的新記錄，其他畫面每分鐘一次；App 在背景時不連線
-function gTick(){if(!D||document.hidden||!(D.grp||[]).some(L=>L.r))return;const on=S.page&&(S.page.t=="grp"||S.page.t=="grps");if(Date.now()-(gTick.at||0)>=(on?6e3:6e4))gSyncAll()}
+function gTick(){if(!D||document.hidden||!(D.grp||[]).some(L=>L.r))return;const on=S.page&&/^grp/.test(S.page.t);if(Date.now()-(gTick.at||0)>=(on?6e3:6e4))gSyncAll()}
 setInterval(gTick,2000);addEventListener("online",()=>gSyncAll());document.addEventListener("visibilitychange",()=>{if(!document.hidden&&D)gSyncAll()});
 function gStat(L){if(!L.r)return"只在這支手機";if(gView(L).mv)return"邀請連結已換新";const G=GS[L.r]||{},n=L.q.filter(q=>!q.s).length;return G.er=="deny"||G.er=="bad"?"雲端資料庫的規則不對，沒有同步":n?n+" 筆等連上網路後上傳":G.er?"連不上網路，顯示上次的資料":G.at?"已同步":"同步中"}
 function gDot(L){const e=$("gst");if(e&&S.page&&S.page.id==L.id)e.textContent=gStat(L)}
@@ -1987,7 +1986,7 @@ function gSave(f,a){const q=f.sg,er=gErr(f,a);if(er)return er;const L=gBy(q.g),V
  if(!old||cn(old)!=cn(m))ch.m=m;if(!old||old.d!=d)ch.d=d;if(!old||old.n!=n)ch.n=n;if(!old||f.cat!=gCat(f.type,old.c))ch.c=gTxt(f.cat,40);
  L.pa[id]={a:q.p==L.me?f.acc:(L.pa[id]||{}).a,l:f.led,m:f.mem};if(Object.keys(ch).length){if(!old)ch.b=L.me;ch.u=L.me;gOp(L,"e",id,ch)}gPost(L);q.e=null;return""}
 function gDelE(L,id,back){if(!L)return;gOp(L,"e",id,{x:back?0:1,u:L.me});gPost(L)}
-function gEdit(L,e){S.edit=null;S.ge=[L.id,e.id];const p=Object.keys(e.p)[0],pa=L.pa[e.id]||{},ow=D.tx.find(t=>t.sg==L.id&&t.se==e.id&&t.type!="trf")||{},cat=gCat(e.k,e.c),i=C[e.k].findIndex(x=>cat.startsWith(x.n+"/")),A=D.accs.find(a=>a.id==pa.a&&!a.gid)||gMyAcc();
+function gEdit(L,e){S.edit=null;S.ge=[L.id,e.id];const p=Object.keys(e.p)[0],pa=L.pa[e.id]||{},ow=D.tx.find(t=>t.sg==L.id&&t.se==e.id)||{},cat=gCat(e.k,e.c),i=C[e.k].findIndex(x=>cat.startsWith(x.n+"/")),A=D.accs.find(a=>a.id==pa.a)||gMyAcc();
  S.f={type:e.k,amt:String(e.a),cat,acc:A.id,to:A.id,mem:ow.mem||D.mems[0],led:ow.led||(D.leds[0]||{n:"日用總資產"}).n,date:e.d,note:e.n,tab:i>=0?i:"rec",sg:{g:L.id,p,t:e.t,on:Object.fromEntries(Object.keys(e.v).map(k=>[k,1])),v:Object.fromEntries(Object.entries(e.v).map(([k,x])=>[k,String(x)])),cur:e.cur,rt:e.rt}};
  S.qe=0;S.kanim=true;sheet();$("md").classList.add("show")}
 function spDraw(){const el=$("spb");if(!el)return;const f=S.f,q=f.sg,L=q&&gBy(q.g);el.classList.toggle("on",!!L);if(!L){f.sg=null;el.innerHTML=ic("users",16)+"<span>跟人分帳</span>";return}
@@ -2007,7 +2006,7 @@ function spBody(){const el=$("spl");if(!el)return;const f=S.f,q=f.sg,L=q&&gBy(q.
   `<div class="row" style="padding:6px 0"><input id="spm" placeholder="把人加進群組" maxlength="20" style="flex:1;margin:0"><button class="btn o" style="padding:0 14px" onclick="spMem()">加入</button></div></section><div id="sps" class="s" style="padding:0 20px;font-size:14px"></div>`;}
  el.innerHTML=h;el.scrollTop=st;spNum()}
 function spNum(){const f=S.f,q=f.sg,L=q&&gBy(q.g);if(!L||!$("sps"))return;const a=ev(f.amt||""),r=gPrev(f,a),V=gView(L),er=gErr(f,a);V.mem.forEach(m=>{const e=$("so"+m.id);if(e)e.textContent=a>0&&q.on[m.id]?gM(L,r.share[m.id]||0):""});
- $("sps").innerHTML=er?`<span class="exp">${esc(er)}</span>`:a>0?`${f.type=="inc"?"我的收入算":"我的支出算"} ${gM(L,r.share[L.me]||0)}，共 ${gM(L,r.B)}`:"輸入金額後會算出每個人多少"}
+ $("sps").innerHTML=er?`<span class="exp">${esc(er)}</span>`:a>0?`我${f.type=="inc"?"分到":"負擔"} ${gM(L,r.share[L.me]||0)}，共 ${gM(L,r.B)}`:"輸入金額後會算出每個人多少"}
 function spGrp(id){const q=S.f.sg;if(!q||q.g!=id)S.f.sg=gDef(gBy(id));S.spn=0;spBody()}
 function spPay(id){S.f.sg.p=id;S.f.sg.rt=0;spBody()}
 function spOn(id){const q=S.f.sg;q.on[id]=q.on[id]?0:1;spFill();spBody()}
@@ -2020,37 +2019,41 @@ function spMem(){const n=gv("spm"),L=gBy(S.f.sg.g),id=gAddM(L,n);if(!id)return;S
 function gCreate(n,me,cur){const L={id:gRnd().slice(0,12),me:gRnd().slice(0,12),s:{i:{},m:{},e:{}},q:[],pa:{},c:0};D.gme=me;gOp(L,"i","g0",{n:gTxt(n,20),cur});gOp(L,"m",L.me,{n:gTxt(me,20),c:1});D.grp.push(L);return L}
 function gAddM(L,n){n=gTxt(n,20);if(!n){toast("請填名字");return 0}const V=gView(L),o=V.mem.find(m=>m.n==n);if(o&&!o.x){toast("群組裡已經有「"+n+"」");return 0}const id=o?o.id:gRnd().slice(0,12);gOp(L,"m",id,o?{x:0}:{n});return id}
 const gTone=v=>v>0?"inc":v<0?"exp":"",gSay=(L,v)=>v>0?"別人要給我 "+gM(L,v):v<0?"我要付 "+gM(L,-v):"都結清了";
-// 首頁：還有沒結清的群組才顯示
-function gAlert(){const X=(D.grp||[]).map(L=>({L,v:gCalc(L).net[L.me]||0})).filter(x=>x.v);if(!X.length)return"";return`<section class="card">${X.map(({L,v})=>`<button class="row" style="min-height:48px" onclick="gGo('${L.id}')">${tl("heart-handshake","#4fb3a5",32)}<div class="m"><div>${esc(gView(L).n)}</div></div><b class="${gTone(v)}" style="font-size:15px">${gSay(L,v)}</b></button>`).join("")}</section>`}
 function gGo(id){S.page={t:"grp",id,v:"who"};render();scrollTo(0,0);gKick()}
 function pgGrps(){return pbar("分帳群組")+(D.grp.length?`<section class="card">${D.grp.map(L=>{const V=gView(L),v=gCalc(L).net[L.me]||0;return`<button class="row" onclick="gGo('${L.id}')">${tl("users","#4fb3a5")}<div class="m"><div>${esc(V.n)}</div><small>${V.act.length} 人・${V.ex.length} 筆・${gStat(L)}</small></div><div class="r"><b class="${gTone(v)}">${gSay(L,v)}</b></div></button>`}).join("")}</section>`:empty("users","還沒有群組<br>建立群組、加入朋友後，記帳時就能選「跟人分帳」"))+
  `<div class="f2" style="padding:4px 16px"><button class="btn o" onclick="gJoinP()">用連結加入</button><button class="btn" onclick="gNewP()">建立群組</button></div>`}
 function gNewP(){form("建立群組",`<input id="v1" placeholder="群組名稱，例如：室友" maxlength="20"><input id="v2" placeholder="我的名字（群組裡的人會看到）" maxlength="20" value="${esc(D.gme||"")}" aria-label="我的名字"><small class="s">結算幣別</small><select id="gcu" aria-label="結算幣別">${opt(Object.keys({TWD:1,...D.rates}).map(k=>[k,(CN[k]||k)+"（"+k+"）"]),"TWD")}</select>`,()=>{const n=gv("v1"),me=gv("v2");if(!n||!me){toast(n?"請填你的名字":"請填群組名稱");return false}const L=gCreate(n,me,gv("gcu"));S.page={t:"grp",id:L.id,v:"mem"}})}
-function pgGrp(){const pg=S.page,L=gBy(pg.id);if(!L){S.page={t:"grps"};return pgGrps()}const V=gView(L),R=gCalc(L),v=R.net[L.me]||0,T=gSettle(R.net);
+function pgGrp(){const pg=S.page,L=gBy(pg.id);if(!L){S.page={t:"grps"};return pgGrps()}const V=gView(L),R=gCalc(L),v=R.net[L.me]||0,T=gOwe(L).filter(x=>x.v);
  let h=pbar(esc(V.n),"chevron-left",ib("settings",`gSetP('${L.id}')`,"群組設定"))+`<section class="card sumc"><div class="sl">${v>0?"別人要給我":v<0?"我要付":"我的分帳"}</div><div class="sb ${gTone(v)}">${v?gM(L,Math.abs(v)):"都結清了"}</div><div class="s2"><div><span class="sl">群組總支出</span><b>${gM(L,R.tot)}</b></div><div class="dv"></div><div><span class="sl">我負擔</span><b>${gM(L,R.share[L.me]||0)}</b></div></div><small class="s" id="gst" style="margin-top:12px">${gStat(L)}</small></section>`;
  if(V.mv)h+=`<section class="card p"><b>這個群組換了新的邀請連結</b><small class="s">請跟群組裡的人拿新連結，再按「用連結加入」。這裡的舊資料不會再更新。</small></section>`;
  h+=`<div class="sg">${[["who","誰欠誰"],["list","分帳記錄"],["mem","成員"]].map(([k,l])=>`<button class="${pg.v==k?"on":""}" onclick="S.fx='nu@b';S.page.v='${k}';render()">${l}</button>`).join("")}</div><!--fx:b-->`;
- if(pg.v=="who"){h+=T.length?`<section class="card">${T.map(x=>`<div class="row"><div class="m"><div>${esc(gName(L,x.f))} → ${esc(gName(L,x.t))}</div></div><b class="${x.t==L.me?"inc":x.f==L.me?"exp":""}">${gM(L,x.v)}</b><button class="btn o" style="height:36px;padding:0 12px;font-size:14px" onclick="gPayP('${L.id}','','${x.f}','${x.t}',${x.v/R.U})">已付清</button></div>`).join("")}</section><div style="padding:0 16px 12px"><button class="btn o" style="width:100%" onclick="gCopyR('${L.id}')">傳結算結果給大家</button></div>`:empty("circle-check",V.ex.length?"大家都結清了":"還沒有分帳<br>按下面的「記一筆分帳」開始");
+ if(pg.v=="who"){h+=T.length?`<section class="card">${T.map(x=>`<button class="row" onclick="gDet('${L.id}','${x.f}','${x.t}')"><div class="m"><div>${esc(gName(L,x.f))} → ${esc(gName(L,x.t))}</div><small>看明細</small></div><b class="${x.t==L.me?"inc":x.f==L.me?"exp":""}">${gM(L,x.v)}</b>${ic("chevron-right",18)}</button>`).join("")}</section><div style="padding:0 16px 12px"><button class="btn o" style="width:100%" onclick="gCopyR('${L.id}')">傳結算結果給大家</button></div>`:empty("circle-check",V.ex.length?"大家都結清了":"還沒有分帳<br>按下面的「記一筆分帳」開始");
   if(V.ex.length)h+=`<section class="card"><div class="dh"><b>每個人的帳</b><span>先付／負擔</span></div>${Object.keys(R.net).filter(k=>R.net[k]||R.paid[k]||R.share[k]).map(k=>`<div class="row"><div class="m"><div>${esc(gName(L,k))}</div><small>先付 ${gM(L,R.paid[k]||0)}・負擔 ${gM(L,R.share[k]||0)}</small></div><b class="${gTone(R.net[k])}">${R.net[k]>0?"要收 "+gM(L,R.net[k]):R.net[k]<0?"要付 "+gM(L,-R.net[k]):"結清"}</b></div>`).join("")}</section>`}
- else if(pg.v=="list"){const N=pg.n||60;h+=V.ex.length?`<section class="card">${V.ex.slice(0,N).map(e=>{const c=e.k=="set"?{i:"arrow-left-right",c:"#6f7a93",n:"結清"}:fnd(e.k,gCat(e.k,e.c)),p=Object.keys(e.p)[0],r=R.per[e.id],s=r.share[L.me]||0,o=Object.keys(e.v)[0];return`<button class="row" onclick="gTap('${L.id}','${e.id}')">${tl(c.i,c.c)}<div class="m"><div>${e.k=="set"?esc(gName(L,p))+" → "+esc(gName(L,o)):esc(e.n||c.n)}</div><small>${+e.d.slice(5,7)}/${+e.d.slice(8)}・${e.k=="set"?"結清":esc(gName(L,p))+(e.k=="inc"?"收":"付")+"・"+({eq:Object.keys(e.v).length+" 人平分",sh:"依份數",pc:"依比例",am:"依金額"})[e.t]}</small></div><div class="r"><b class="${e.k=="inc"?"inc":""}">${fmtC(e.a,e.cur)}</b>${e.k=="set"?"":s?(e.k=="inc"?"我分到 ":"我負擔 ")+gM(L,s):"跟我無關"}</div></button>`}).join("")}</section>${V.ex.length>N?`<div style="padding:0 16px 12px"><button class="btn o" style="width:100%" onclick="S.page.n=${N+100};render()">顯示更早的記錄</button></div>`:""}`:empty("receipt","還沒有分帳記錄")}
+ else if(pg.v=="list"){const N=pg.n||60;h+=V.ex.length?`<section class="card">${V.ex.slice(0,N).map(e=>{const c=e.k=="set"?{i:"arrow-left-right",c:"#6f7a93",n:"結清"}:fnd(e.k,gCat(e.k,e.c)),p=Object.keys(e.p)[0],r=R.per[e.id],s=r.share[L.me]||0,o=Object.keys(e.v)[0];return`<button class="row" onclick="gTap('${L.id}','${e.id}')">${tl(c.i,c.c)}<div class="m"><div>${e.k=="set"?esc(gName(L,p))+" → "+esc(gName(L,o)):esc(e.n||c.n)}</div><small>${+e.d.slice(5,7)}/${+e.d.slice(8)}・${e.k=="set"?"結清":esc(gName(L,p))+(e.k=="inc"?"收":"付")+"・"+gHow(e)}</small></div><div class="r"><b class="${e.k=="inc"?"inc":""}">${fmtC(e.a,e.cur)}</b>${e.k=="set"?"":s?(e.k=="inc"?"我分到 ":"我負擔 ")+gM(L,s):"跟我無關"}</div></button>`}).join("")}</section>${V.ex.length>N?`<div style="padding:0 16px 12px"><button class="btn o" style="width:100%" onclick="S.page.n=${N+100};render()">顯示更早的記錄</button></div>`:""}`:empty("receipt","還沒有分帳記錄")}
  else h+=`<section class="card">${V.act.map(m=>`<button class="row" onclick="gMemP('${L.id}','${m.id}')">${tl("user","#6b8fd6",36)}<div class="m"><div>${esc(m.n)}${m.id==L.me?"（我）":""}</div><small>${m.id==L.me||m.c?"已加入":L.r?"還沒用連結加入，你可以先幫他記":"由你幫他記"}</small></div>${ic("chevron-right",18)}</button>`).join("")}</section><div class="f2" style="padding:0 16px 12px"><button class="btn o" onclick="gMemP('${L.id}')">直接加名字</button><button class="btn" onclick="gInvP('${L.id}')">傳連結邀請</button></div>`;
  return h+`<div style="height:72px"></div>`+(V.mv?"":`<button class="fadd" onclick="gAdd('${L.id}')">${ic("plus",20)}記一筆分帳</button>`)}
+function gDet(id,f,t){S.page={t:"grpd",id,a:f,b:t,bk:S.page,by:scrollY};render();scrollTo(0,0)}
+// 兩個人之間的明細：預設從上次結清之後開始列，加起來就是要付的金額
+function pgGrpD(){const pg=S.page,L=gBy(pg.id);if(!L){S.page={t:"grps"};return pgGrps()}const V=gView(L),x=gOwe(L).find(x=>(x.f==pg.a&&x.t==pg.b)||(x.f==pg.b&&x.t==pg.a))||{f:pg.a,t:pg.b,v:0,L:[]},A=x.L.slice().sort((a,b)=>a.e.d.localeCompare(b.e.d)||a.e.at-b.e.at);let s=0,z=0;A.forEach((o,i)=>{s+=o.v;if(!s)z=i+1});const N=(pg.all?A:A.slice(z)).reverse(),F=esc(gName(L,x.f)),T=esc(gName(L,x.t)),mine=x.t==L.me?"inc":x.f==L.me?"exp":"";
+ return pbar(F+" → "+T)+`<section class="card sumc"><div class="sl">${x.v?F+" 要付給 "+T:"兩個人之間"}</div><div class="sb ${x.v?mine:""}" style="margin-bottom:${x.v?12:0}px">${x.v?gM(L,x.v):"都結清了"}</div>${x.v&&!V.mv?`<button class="btn" style="width:100%" onclick="gPayP('${L.id}','','${x.f}','${x.t}',${x.v/gCalc(L).U})">記為已付清</button>`:""}</section>`+
+ (N.length?`<section class="card">${N.map(({e,v})=>{const p=Object.keys(e.p)[0],st=e.k=="set",c=st?{i:"arrow-left-right",c:"#6f7a93",n:"結清"}:fnd(e.k,gCat(e.k,e.c));return`<button class="row" onclick="gTap('${L.id}','${e.id}')">${tl(c.i,c.c)}<div class="m"><div>${st?esc(gName(L,p))+" 已付":esc(e.n||c.n)}</div><small>${+e.d.slice(5,7)}/${+e.d.slice(8)}${st?"":"・"+esc(gName(L,p))+(e.k=="inc"?"收 ":"付 ")+fmtC(e.a,e.cur)+"・"+gHow(e)}</small></div><b>${v<0?"-":"+"}${gM(L,Math.abs(v))}</b></button>`}).join("")}</section>`:"")+
+ (z&&!pg.all?`<div style="padding:0 16px 12px"><button class="btn o" style="width:100%" onclick="S.page.all=1;render()">顯示已結清的 ${z} 筆</button></div>`:"")}
 function gAdd(id){openAdd();S.f.sg=gDef(gBy(id));sheet()}
 function gTap(g,id){const L=gBy(g),e=L&&gView(L).ex.find(x=>x.id==id);if(!e)return;if(e.k=="set")gPayP(g,id);else gEdit(L,e)}
 function gMemP(g,id){const L=gBy(g),m=id?gView(L).mem.find(x=>x.id==id):null,net=m?gCalc(L).net[id]||0:0;form(m?"編輯成員":"加名字",`<input id="v1" value="${m?esc(m.n):""}" placeholder="名字" maxlength="20">${m?"":`<small class="s">不用裝 App 的人也能先加進來，由你幫他記；之後他用連結加入時，選自己的名字就會接上。</small>`}${m&&id!=L.me?`<button class="btn o exp" style="width:100%;margin-top:8px" onclick="gMemX('${g}','${id}')">移出群組</button><small class="s">${net?"還有 "+gM(L,Math.abs(net))+" 沒結清，結清後才能移出。":"過去的分帳記錄會保留。"}</small>`:""}`,()=>{const n=gTxt(gv("v1"),20);if(!n)return false;if(!m)return gAddM(L,n)?undefined:false;if(n==m.n)return;if(gView(L).act.some(x=>x.n==n)){toast("群組裡已經有這個名字");return false}gOp(L,"m",id,{n});if(id==L.me)D.gme=n;gPost(L)})}
 function gMemX(g,id){const L=gBy(g);if(gCalc(L).net[id])return toast("還沒結清，不能移出");gOp(L,"m",id,{x:1});save();closeM();render()}
 // 結清：記一筆「誰付給誰」；跟我有關的才會動到我的帳戶
-function gPayP(g,id,f,t,a){const L=gBy(g),V=gView(L),e=id?V.ex.find(x=>x.id==id):null;if(e){f=Object.keys(e.p)[0];t=Object.keys(e.v)[0];a=e.a}const mine=f==L.me||t==L.me,AL=D.accs.filter(x=>!x.gid&&x.st!="off"),pa=(e&&L.pa[id]||{}).a||gMyAcc().id;
+function gPayP(g,id,f,t,a){const L=gBy(g),V=gView(L),e=id?V.ex.find(x=>x.id==id):null;if(e){f=Object.keys(e.p)[0];t=Object.keys(e.v)[0];a=e.a}const mine=f==L.me||t==L.me,AL=D.accs.filter(x=>x.st!="off"),pa=(e&&L.pa[id]||{}).a||gMyAcc().id;
  form(e?"結清記錄":"記為已付清",`<div style="font-size:16px;margin:4px 0">${esc(gName(L,f))} → ${esc(gName(L,t))}</div><small class="s">金額（${V.cur}），先付一部分也可以</small><input id="v1" type="text" inputmode="decimal" autocomplete="off" value="${a}" oninput="this.value=this.value.replace(/[^0-9.]/g,'')"><small class="s">日期</small><input id="v2" type="date" aria-label="日期" value="${e?e.d:today()}">${mine?`<small class="s">${f==L.me?"從哪個帳戶付":"收到哪個帳戶"}</small><select id="gpa" aria-label="帳戶">${accOpt(AL,pa)}</select>`:""}${e?`<button class="btn o exp" style="width:100%;margin-top:8px" onclick="gPayX('${g}','${id}')">刪除這筆</button>`:""}`,()=>{const v=+gv("v1"),d=gv("v2")||today();if(!(v>0)){toast("請輸入金額");return false}const eid=id||gRnd().slice(0,20);if(mine)L.pa[eid]={a:+gv("gpa")};gOp(L,"e",eid,{m:{k:"set",a:v,cur:V.cur,rt:1,p:{[f]:v},t:"am",v:{[t]:v}},d,...(e?{}:{b:L.me}),u:L.me});gPost(L)})}
 function gPayX(g,id){gUndo(gBy(g),id)}
 function gUndo(L,id){gDelE(L,id);save();closeM();render();undoToast("已刪除一筆分帳",()=>{gDelE(L,id,1);save();render();toast("已復原")})}
-function gText(L){const V=gView(L),T=gSettle(gCalc(L).net),nm=k=>(V.mem.find(m=>m.id==k)||{n:"？"}).n;return`【${V.n}】分帳結算（到 ${+today().slice(5,7)}/${+today().slice(8)}）\n`+(T.length?T.map(x=>`${nm(x.f)} 付給 ${nm(x.t)} ${gM(L,x.v)}`).join("\n"):"大家都結清了")}
+function gText(L){const V=gView(L),T=gOwe(L).filter(x=>x.v),nm=k=>(V.mem.find(m=>m.id==k)||{n:"？"}).n;return`【${V.n}】分帳結算（到 ${+today().slice(5,7)}/${+today().slice(8)}）\n`+(T.length?T.map(x=>`${nm(x.f)} 付給 ${nm(x.t)} ${gM(L,x.v)}`).join("\n"):"大家都結清了")}
 async function gCopy(t){try{await navigator.clipboard.writeText(t);toast("已複製");return}catch(e){}const x=document.createElement("textarea");x.value=t;x.style.cssText="position:fixed;opacity:0";document.body.appendChild(x);x.select();try{document.execCommand("copy");toast("已複製")}catch(e){toast("無法複製")}x.remove()}
 async function gSend(t){try{const P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Share;if(P){await P.share({text:t,dialogTitle:"傳給大家"});return}if(navigator.share){await navigator.share({text:t});return}}catch(e){if(/cancel|abort/i.test(String(e&&(e.name+e.message))))return}gCopy(t)}
 function gCopyR(id){gSend(gText(gBy(id)))}
 function gSetP(id){const L=gBy(id);if(!L)return closeM();const V=gView(L);pane("群組設定",`<small class="s">群組名稱</small><input id="v1" value="${esc(V.n)}" maxlength="20" aria-label="群組名稱"><button class="btn" style="width:100%;margin:4px 0 12px" onclick="gRen('${id}')">儲存名稱</button><section class="card" style="margin:0 0 12px;padding:0 14px"><button class="row" onclick="gInvP('${id}')">${tl("mail","#4fb3a5",36)}<div class="m"><div>邀請連結</div><small>${gStat(L)}</small></div>${ic("chevron-right",18)}</button></section>${tip("結算幣別是 "+V.cur+"，外幣會用記帳當時的匯率換算後固定。平分除不盡時，零頭會輪流算在不同人身上，總和一定等於原金額。","怎麼計算")}<button class="btn o exp" style="width:100%;margin-top:12px" onclick="gOutP('${id}')">離開這個群組</button>`)}
 function gRen(id){const L=gBy(id),n=gTxt(gv("v1"),20);if(!n)return toast("請填群組名稱");gOp(L,"i","g0",{n});gPost(L);save();closeM();render()}
-function gOutP(id){const L=gBy(id),V=gView(L),net=gCalc(L).net[L.me]||0;form("離開「"+esc(V.n)+"」？",`<p style="margin:4px 0">${net?`<b class="exp">你還有 ${gM(L,Math.abs(net))} 沒結清。</b><br>`:""}這支手機會移除這個群組。你帳本裡已記的支出和代墊會留著${L.r?"，其他人的群組不受影響":"，但群組的分帳明細會刪除"}。</p>`,()=>{D.tx.forEach(t=>{if(t.sg==id){delete t.sg;delete t.h;t.so=id}});D.accs.forEach(a=>{if(a.gid==id){delete a.gid;a.so=id}});D.grp=D.grp.filter(x=>x.id!=id);S.page={t:"grps"}},()=>gSetP(id))}
+function gOutP(id){const L=gBy(id),V=gView(L),net=gCalc(L).net[L.me]||0;form("離開「"+esc(V.n)+"」？",`<p style="margin:4px 0">${net?`<b class="exp">你還有 ${gM(L,Math.abs(net))} 沒結清。</b><br>`:""}這支手機會移除這個群組。你帳本裡已記的收支會留著${L.r?"，其他人的群組不受影響":"，但群組的分帳明細會刪除"}。</p>`,()=>{D.tx.forEach(t=>{if(t.sg==id){delete t.sg;t.so=id}});D.grp=D.grp.filter(x=>x.id!=id);S.page={t:"grps"}},()=>gSetP(id))}
 /* ---- 邀請與加入 ---- */
 const gLink=L=>(isApp()||!/^https?:$/.test(location.protocol)||/localhost/.test(location.hostname)?GWEB:location.origin+location.pathname)+"#j="+gB64(gEn(JSON.stringify({u:L.db,r:L.r,k:L.k})));
 function gInvP(id){const L=gBy(id);if(!L.r)return D.gdb?gCloud(L,D.gdb).then(()=>gInvP(id)):gCloudP(id);const k=gLink(L);
@@ -2076,8 +2079,7 @@ async function gJoinGo(){const m=$("gjm"),j=gParse($("gjl").value);if(!j){m.text
  GJ=L;const V=gView(L);
  pane("加入「"+esc(V.n)+"」",`<b>你是哪一位？</b><section class="card" style="margin:8px 0 12px;padding:0 14px">${V.act.map(x=>`<button class="row" onclick="gJoinOk('${x.id}')">${tl("user","#6b8fd6",36)}<div class="m"><div>${esc(x.n)}</div><small>${x.c?"已在別的手機加入，換手機才選這個":""}</small></div>${ic("chevron-right",18)}</button>`).join("")}</section><b>名單裡沒有我</b><input id="gjn" placeholder="我的名字" maxlength="20" value="${esc(D.gme||"")}"><button class="btn" style="width:100%" onclick="gJoinOk()">用這個名字加入</button>${/Android/i.test(navigator.userAgent)&&!isApp()?`<small class="s" style="margin-top:10px">手機已經裝了記帳本 App？請複製連結，到 App 的「更多 → 分帳群組 → 用連結加入」貼上。</small>`:""}`)}
 function gJoinOk(id){const L=GJ;if(!L)return;const V=gView(L);if(!id){const n=gTxt($("gjn").value,20);if(!n)return toast("請填你的名字");if(V.act.some(m=>m.n==n))return toast("名單裡已經有「"+n+"」，請直接點選");id=gRnd().slice(0,12);L.me=id;D.gme=n;D.grp.push(L);gOp(L,"m",id,{n,c:1})}else{L.me=id;D.gme=V.mem.find(m=>m.id==id).n;D.grp.push(L);gOp(L,"m",id,{c:1})}
- GJ=null;GV.delete(L);// 以前離開過又加回來：接上帳本裡原本留下的記錄，不重複記
- {const V2=gView(L),E=new Set(V2.ex.map(e=>e.id));let so=0;D.tx.forEach(t=>{if(!t.sg&&t.so&&E.has(t.se)){so=t.so;t.sg=L.id;delete t.so}});const a=so&&D.accs.find(a=>a.so==so);if(a&&(a.cur||"TWD")==V2.cur){a.gid=L.id;delete a.so}}
+ GJ=null;GV.delete(L);{const E=new Set(gView(L).ex.map(e=>e.id));D.tx.forEach(t=>{if(!t.sg&&t.so&&E.has(t.se)){t.sg=L.id;delete t.so}})}// 以前離開過又加回來：接上原本留下的記錄，不重複記
  gPost(L);save();closeM();gGo(L.id);toast("已加入「"+V.n+"」")}
 // 從邀請連結打開網頁：直接進入加入畫面，並把連結從網址列清掉
 function gBoot(){try{const m=/^#j=[\w-]+$/.exec(location.hash);if(m){const t=location.href;history.replaceState(history.state,"",location.pathname+location.search);gJoinP(t)}}catch(e){}(D.grp||[]).forEach(gPost)}
