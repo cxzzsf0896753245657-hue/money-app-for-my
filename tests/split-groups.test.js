@@ -65,7 +65,7 @@ const sum0=(d,g)=>d.ev(`Object.values(gCalc(gBy("${g}")).net).reduce((a,b)=>a+b,
  // 2. 同步
  ok(srv.log.length===0,'nothing leaves the phone before the cloud is turned on');
  ok(/規則/.test(await (srv.open=true,A.ev(`gTest("${DB}")`))),'setup check rejects open rules');srv.open=false;eq(await A.ev(`gTest("${DB}")`),'','setup check accepts the app\'s rules');
- A.ev(`gCloudP("${g}");$("gdb").value="${DB}/";`);await A.ev(`gCloudGo("${g}")`);const link=A.ev('$("glk").value');ok(/^https:\/\/app\.test\/www\/#j=[\w-]+$/.test(link),'invite link made');
+ A.ev(`gCloudP("${g}");$("gdb").value="${DB}/";`);await A.ev(`gCloudGo("${g}")`);const link=A.ev('$("glk").value');ok(/^https:\/\/app\.test\/www\/#j=[\w-]+$/.test(link),'invite link made');eq([...A.w.document.querySelectorAll('#sh button')].filter(b=>/複製連結|傳給朋友/.test(b.textContent)).length,1,'invite has one send button');
  const before=net(A,g);ok(Object.values(before).every(v=>v===0)&&walOk(A,g)&&A.ev('D.grp[0].q.length')===0,'turning the cloud on keeps every record');
  const wire=JSON.stringify(srv.rooms)+JSON.stringify(srv.log);ok(!/室友|小美|晚餐|飲食|私人便當|現金/.test(wire)&&!wire.includes(A.ev('D.grp[0].k')),'cloud only sees encrypted text, never the key');
  const B=await boot({url:link});await nap(300);ok(B.w.location.hash===''&&B.ev('D.tx.length')===0,'friend opens link: empty book, key removed from address bar');ok(/加入「室友」/.test(B.txt())&&/小美/.test(B.txt()),'friend picks who they are');
