@@ -1,0 +1,34 @@
+name: join-page
+
+# 只把 join/（點邀請連結時打開 App 的小頁面）放上網頁，App 本體和其他檔案都不會放上去。
+# 第一次使用前要先在 repo 的 Settings → Pages 把 Source 選成「GitHub Actions」。
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "join/**"
+      - ".github/workflows/join-page.yml"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: join-page
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: join
+      - id: deploy
+        uses: actions/deploy-pages@v4

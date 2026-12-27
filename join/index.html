@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>加入分帳群組・記帳本</title>
+<!-- 只負責把 # 後面的邀請碼交給 App：不連任何網站、不存任何資料，邀請碼不會送到伺服器 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
+<meta property="og:title" content="加入分帳群組"><meta property="og:description" content="用記帳本 App 一起記帳、分帳">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#2a3a8f,#151d42);--card:light-dark(#fff,#1f2747);--ink:light-dark(#1c2333,#eceff7);--sub:light-dark(#555f7a,#a9b2cc);--pri:light-dark(#2a3a8f,#9db0ff);--on:light-dark(#fff,#151d42);--soft:light-dark(#e8ecfb,#2c3660)}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font:17px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;padding:20px}
+main{width:100%;max-width:400px;background:var(--card);border-radius:24px;padding:28px 22px}h1{font-size:26px;line-height:1.25;margin:0 0 8px}p{margin:0 0 16px;color:var(--sub)}
+a,button{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;border:0;border-radius:16px;font:inherit;font-weight:700;text-decoration:none;cursor:pointer;margin-top:10px}
+.go{background:var(--pri);color:var(--on)}.alt{background:var(--soft);color:var(--ink)}a:focus-visible,button:focus-visible{outline:3px solid var(--pri);outline-offset:3px}
+[hidden]{display:none!important}h2{font-size:17px;margin:26px 0 2px}#msg{font-size:15px;margin:10px 0 0;min-height:24px}
+</style></head><body><main>
+<h1 id="t">加入分帳群組</h1><p id="d">按下面的按鈕，會打開記帳本 App，選自己的名字就能加入。</p>
+<div id="ok"><a class="go" id="go" href="#">打開 App 加入</a>
+<h2>還沒裝 App？</h2><p style="margin:0">先下載安裝，再回到這一頁按「打開 App 加入」。</p>
+<a class="alt" id="dl" href="https://github.com/cxzzsf0896753245657-hue/money-app-for-my/releases/latest/download/money-app.apk">下載記帳本 App（Android）</a>
+<h2>按了沒反應？</h2><p style="margin:0">App 可能是舊版，重新下載安裝一次就好，資料會保留。也可以複製邀請碼，貼到 App 的「更多 → 分帳群組 → 用邀請加入」。</p>
+<button class="alt" id="cp" type="button">複製邀請碼</button><p id="msg" role="status"></p></div>
+</main><script>
+{
+const $=i=>document.getElementById(i);
+const draw=()=>{const m=/^#j=([\w-]{60,1000})$/.exec(location.hash),ua=navigator.userAgent,and=/Android/i.test(ua),show=(t,d)=>{$("t").textContent=t;$("d").textContent=d;$("ok").hidden=true};
+ if(!m)return show("邀請連結不完整","請跟朋友要一次完整的邀請連結，再點開看看。");
+ if(!and)return show("請用 Android 手機打開","記帳本 App 目前只有 Android 版。請把這個連結傳到 Android 手機再點開。");
+ // 打不開 App（沒裝或舊版）時回到這一頁
+ const back=location.origin+location.pathname+"?openExternalBrowser=1&no=1#j="+m[1];
+ $("go").href="intent://join?c="+m[1]+"#Intent;scheme=moneyapp;package=com.example.moneyapp;S.browser_fallback_url="+encodeURIComponent(back)+";end";
+ if(/[?&]no=1/.test(location.search))$("d").textContent="沒有打開 App：手機可能還沒安裝，或是舊版。請先用下面的按鈕下載安裝，再按一次「打開 App 加入」。";
+ $("cp").onclick=async()=>{const t="#j="+m[1];try{await navigator.clipboard.writeText(t)}catch(e){const x=document.createElement("textarea");x.value=t;document.body.appendChild(x);x.select();document.execCommand("copy");x.remove()}$("msg").textContent="已複製，貼到 App 裡就能加入。"}};
+draw();addEventListener("hashchange",draw);
+}
+</script></body></html>

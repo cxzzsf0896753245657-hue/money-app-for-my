@@ -50,6 +50,24 @@ jobs:
       - name: 建立 Android 專案
         run: npx cap add android
 
+      - name: 讓邀請連結可以打開 App（moneyapp://join）
+        run: |
+          python3 - <<'PY'
+          p = "android/app/src/main/AndroidManifest.xml"
+          s = open(p, encoding="utf-8").read()
+          k = "</intent-filter>"
+          assert s.count(k) == 1 and "moneyapp" not in s
+          s = s.replace(k, k + """
+                      <intent-filter>
+                          <action android:name="android.intent.action.VIEW" />
+                          <category android:name="android.intent.category.DEFAULT" />
+                          <category android:name="android.intent.category.BROWSABLE" />
+                          <data android:scheme="moneyapp" android:host="join" />
+                      </intent-filter>""")
+          open(p, "w", encoding="utf-8").write(s)
+          PY
+          grep -c 'android:scheme="moneyapp"' android/app/src/main/AndroidManifest.xml
+
       - name: 產生 App 圖示
         run: npx capacitor-assets generate --android
 

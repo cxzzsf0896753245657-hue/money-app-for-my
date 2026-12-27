@@ -321,7 +321,7 @@ const rid=()=>{const x=Math.max(Date.now()+Math.floor(Math.random()*1e6),(rid.l|
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 let D=null,S={tab:"book",led:"總資產",ym:today().slice(0,7),ct:"exp",sub:"cat",edit:null,f:{},fl:{},rot:0};
 try{D=JSON.parse(window.__mp2||localStorage.getItem("mp2"))}catch(e){}
-const APP_VER="2026.12.27b";
+const APP_VER="2026.12.27c";
 // GitHub Actions 每天產生的股價檔（含新加坡股、基金、通膨率）。設定頁沒填網址時就讀這裡。
 const PX_URL="https://raw.githubusercontent.com/cxzzsf0896753245657-hue/money-app-for-my/main/prices.json";
 // 線上更新（僅 App 版）：從 GitHub 讀最新的頁面，有變動就存起來，重新開啟後套用
@@ -2056,12 +2056,12 @@ function gSetP(id){const L=gBy(id);if(!L)return closeM();const V=gView(L);pane("
 function gRen(id){const L=gBy(id),n=gTxt(gv("v1"),20);if(!n)return toast("請填群組名稱");gOp(L,"i","g0",{n});gPost(L);save();closeM();render()}
 function gOutP(id){const L=gBy(id),V=gView(L),net=gCalc(L).net[L.me]||0;form("離開「"+esc(V.n)+"」？",`<p style="margin:4px 0">${net?`<b class="exp">你還有 ${gM(L,Math.abs(net))} 沒結清。</b><br>`:""}這支手機會移除這個群組。你帳本裡已記的收支會留著${L.r?"，其他人的群組不受影響":"，但群組的分帳明細會刪除"}。</p>`,()=>{D.tx.forEach(t=>{if(t.sg==id){delete t.sg;t.so=id}});D.grp=D.grp.filter(x=>x.id!=id);S.page={t:"grps"}},()=>gSetP(id))}
 /* ---- 邀請與加入 ---- */
-// 邀請：App 裡傳的是一段說明加邀請碼（沒有開網頁版，朋友要裝 App 再貼上整段）；在網頁版裡用時才是可以直接點開的連結
-const GAPK="https://github.com/"+GH_REPO+"/releases/latest/download/money-app.apk",gWeb=()=>!isApp()&&/^https?:$/.test(location.protocol)&&!/localhost/.test(location.hostname)&&!window.__noweb;
+// 邀請：連結打開「加入頁」（repo 的 join/），由它把邀請碼交給 App；打不開時把整段訊息貼進 App 也能加入
+const GJPG="https://cxzzsf0896753245657-hue.github.io/money-app-for-my/?openExternalBrowser=1";
 const gCode=L=>"#j="+gB64(gEn(JSON.stringify({u:L.db,r:L.r,k:L.k})));
-const gLink=L=>gWeb()?location.origin+location.pathname+gCode(L):`邀請你加入「${gView(L).n}」一起分帳\n1. 用 Android 手機安裝記帳本 App：\n${GAPK}\n2. 打開 App，到「更多 → 分帳群組 → 用邀請加入」\n3. 把這整段訊息貼上\n\n${gCode(L)}`;
+const gLink=L=>`邀請你加入「${gView(L).n}」一起分帳（Android 手機）\n點連結加入：\n${GJPG+gCode(L)}\n\n連結打不開的話，把這整段訊息貼到記帳本 App 的「更多 → 分帳群組 → 用邀請加入」。`;
 function gInvP(id){const L=gBy(id);if(!L.r)return D.gdb?gCloud(L,D.gdb).then(()=>gInvP(id)):gCloudP(id);const k=gLink(L);
- pane("邀請加入「"+esc(gView(L).n)+"」",`<small class="s">${gWeb()?"把連結傳給要加入的人，打開後選自己的名字就能一起記。":"把這段訊息傳給要加入的人。他要用 Android 手機裝記帳本 App，再貼上整段訊息。"}不用帳號。</small><textarea id="glk" readonly aria-label="邀請訊息" style="height:150px">${esc(k)}</textarea><button class="btn" style="width:100%" onclick="gSend($('glk').value)">${gShr()?"傳給朋友":"複製邀請"}</button>${tip("拿到邀請的人都能看到、修改這個群組的分帳，請只傳給要加入的人。你沒有選分帳的記錄不會出現在群組裡。邀請外流或想讓某個人看不到之後的記錄，就換新邀請，再傳給還要留下的人。","誰看得到","margin-top:10px")}<button class="btn o" style="width:100%;margin-top:8px" onclick="gRotP('${id}')">換新邀請</button>`)}
+ pane("邀請加入「"+esc(gView(L).n)+"」",`<small class="s">把這段訊息傳給要加入的人。他用 Android 手機點連結，就會打開記帳本 App 加入，不用帳號；還沒裝的人會看到下載按鈕。</small><textarea id="glk" readonly aria-label="邀請訊息" style="height:150px">${esc(k)}</textarea><button class="btn" style="width:100%" onclick="gSend($('glk').value)">${gShr()?"傳給朋友":"複製邀請"}</button>${tip("拿到邀請的人都能看到、修改這個群組的分帳，請只傳給要加入的人。你沒有選分帳的記錄不會出現在群組裡。邀請外流或想讓某個人看不到之後的記錄，就換新邀請，再傳給還要留下的人。","誰看得到","margin-top:10px")}<button class="btn o" style="width:100%;margin-top:8px" onclick="gRotP('${id}')">換新邀請</button>`)}
 function gRotP(id){form("換新邀請",`<p style="margin:4px 0">舊邀請會停用，每個人（包含已加入的）都要用新邀請再加入一次。</p>`,()=>{if(gRotP.on)return false;gRotP.on=1;toast("更換中…");gRot(gBy(id)).then(ok=>{gRotP.on=0;render();if(ok)gInvP(id);else toast("連不上雲端，沒有更換")});return false},()=>gInvP(id))}
 async function gRot(L){const G=GS[L.r]||{};await gSync(L);if((GS[L.r]||{}).er)return 0;const old={db:L.db,r:L.r,k:L.k,q:[{o:gRnd(),e:"i",id:"g0",f:{mv:1}}]};try{await gPush(old)}catch(e){return 0}await gCloud(L,L.db);return 1}
 // 開啟雲端（或換新連結）：產生新的房號和金鑰，把目前的群組內容整份重新上傳
@@ -2086,7 +2086,10 @@ function gJoinOk(id){const L=GJ;if(!L)return;const V=gView(L);if(!id){const n=gT
  GJ=null;GV.delete(L);{const E=new Set(gView(L).ex.map(e=>e.id));D.tx.forEach(t=>{if(!t.sg&&t.so&&E.has(t.se)){t.sg=L.id;delete t.so}})}// 以前離開過又加回來：接上原本留下的記錄，不重複記
  gPost(L);save();closeM();gGo(L.id);toast("已加入「"+V.n+"」")}
 // 從邀請連結打開網頁：直接進入加入畫面，並把連結從網址列清掉
-function gBoot(){try{const m=/^#j=[\w-]+$/.exec(location.hash);if(m){const t=location.href;history.replaceState(history.state,"",location.pathname+location.search);gJoinP(t)}}catch(e){}(D.grp||[]).forEach(gPost)}
+// 從邀請連結打開 App（moneyapp://join?c=邀請碼）：冷啟動和 App 已經開著兩種情況都會收到，同一次只處理一遍
+function gUrl(u){const m=/^moneyapp:\/\/join\/?\?c=([\w-]+)$/.exec(u||"");if(!m)return 0;const n=Date.now();if(gUrl.u==u&&n-gUrl.t<4000)return 0;gUrl.u=u;gUrl.t=n;try{sessionStorage.setItem("gurl",u)}catch(e){}if($("pkv").style.display!="none"){S.spo=0;$("pkv").style.display="none"}clearTimeout(gUrl.w);gUrl.w=setTimeout(()=>gJoinP("#j="+m[1]),S.closing?350:0);return 1}
+function gApp(){const A=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.App;if(!A||!A.addListener)return;try{A.addListener("appUrlOpen",r=>gUrl(r&&r.url));if(A.getLaunchUrl)A.getLaunchUrl().then(r=>{let old="";try{old=sessionStorage.getItem("gurl")||""}catch(e){}const j=r&&gParse("#j="+String(r.url||"").split("c=")[1]);if(j&&r.url!=old&&!D.grp.some(L=>L.r==j.r))gUrl(r.url)}).catch(()=>{})}catch(e){}}
+function gBoot(){gApp();try{const m=/^#j=[\w-]+$/.exec(location.hash);if(m){const t=location.href;history.replaceState(history.state,"",location.pathname+location.search);gJoinP(t)}}catch(e){}(D.grp||[]).forEach(gPost)}
 function lvl(){return($("pkv")&&$("pkv").style.display!="none"?1:0)+($("md")&&$("md").classList.contains("show")?1:0)+(S.page?1:0)+(S.tab!="book"?1:0)}
 // 離開目前頁面：畫面上的返回箭頭和手機返回鍵共用同一套規則
 function pgBack(){if(S.page&&S.page.bk!==undefined){const y=S.page.by||0;S.page=S.page.bk;render();scrollTo(0,y);return}
