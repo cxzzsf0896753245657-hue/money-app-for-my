@@ -1,0 +1,21 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "shr": {
+      "$room": {
+        "o": {
+          ".read": "$room.length >= 32",
+          ".indexOn": ["t"],
+          "$op": {
+            ".write": "$room.length >= 32 && !data.exists() && newData.exists()",
+            ".validate": "newData.hasChildren(['t', 'd']) && $op.length <= 40",
+            "t": { ".validate": "newData.val() === now" },
+            "d": { ".validate": "newData.isString() && newData.val().length <= 20000" },
+            "$other": { ".validate": false }
+          }
+        }
+      }
+    }
+  }
+}
