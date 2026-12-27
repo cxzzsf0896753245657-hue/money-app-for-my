@@ -13,6 +13,7 @@
 | `.github/workflows/build-apk.yml` | 打包 APK 的自動流程 |
 | `.github/workflows/update-prices.yml`、`scripts/update_prices.py`、`symbols.txt` | 每天自動抓股價（可選），結果寫入 `prices.json` |
 | `signing/money-app.keystore` | APK 簽章金鑰（見第三節） |
+| `join/`、`.github/workflows/join-page.yml` | 點邀請連結時打開 App 的小頁面，和自動放上網頁的流程 |
 | `firebase/split-rules.json` | 分帳雲端資料庫的規則（App 裡「複製規則」給的是同一份） |
 | `tests/` | 自動測試（常用備註、圖表進度條、分帳群組），不會包進 App |
 
@@ -91,7 +92,10 @@ APK 版的返回鍵會一層一層退回：關閉選單、關閉編輯畫面、�
 只有自己用時不需要任何設定。要讓別人用自己的手機一起記：
 
 1. **開雲端資料庫（只要一次）**：在 [Firebase 主控台](https://console.firebase.google.com/) 建立新專案 → Realtime Database → 建立資料庫（鎖定模式）→「規則」貼上 `firebase/split-rules.json` 並發布 → 把資料庫網址貼進 App 的「分帳群組 → 成員 → 邀請朋友」。網址只存在手機和邀請訊息裡，不要寫進這個 repo。
-2. **邀請朋友**：App 會產生一段邀請訊息，附 APK 下載連結和邀請碼。朋友用 Android 手機裝好 App，到「更多 → 分帳群組 → 用邀請加入」貼上整段。沒有開網頁版，所以 iPhone 不能加入。
+2. **開加入頁（只要一次）**：repo 的 Settings → Pages，把 Source 選成 **GitHub Actions**。`join-page` 流程只會把 `join/` 這個小頁面放上網頁，App 本體不會放上去。頁面不存資料，只把連結 `#` 後面的邀請碼交給 App。
+3. **邀請朋友**：「分帳群組 → 成員 → 邀請朋友」會產生邀請訊息。朋友用 Android 手機點連結就會打開 App 加入；還沒裝的人會看到下載按鈕。連結打不開時，把整段訊息貼到「更多 → 分帳群組 → 用邀請加入」也可以。iPhone 不能加入。
+
+點連結打開 App 需要 1.0.98 以上的 APK（線上更新不夠，要重新下載安裝一次，資料會保留）。
 
 分帳內容在手機上加密後才上傳，金鑰只在邀請碼裡，資料庫裡只有亂碼。拿到邀請的人就能看到和修改整個群組，所以只傳給要加入的人；要讓舊邀請失效，用「換新邀請」。資料庫只能新增不能覆蓋，兩支手機同時改也不會互相蓋掉。
 
